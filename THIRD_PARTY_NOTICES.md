@@ -1,3 +1,6 @@
 # Third-party notices
 
-No third-party sources are bundled in F0. Catch2 is a test-only dependency under the Boost Software License 1.0. See https://github.com/catchorg/Catch2/blob/v3.8.1/LICENSE.txt.
+## xxHash 0.8.3
+
+Copyright (C) 2012–2023 Yann Collet. BSD-2-Clause.
+Retain the original header notice and distribute the full license at [third_party/xxhash/LICENSE](third_party/xxhash/LICENSE) with accompanying notices.

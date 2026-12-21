@@ -1,5 +1,13 @@
-terra_add_module(core src/version.cpp src/fp_env.cpp src/log.cpp src/memory.cpp)
+set(xxhash_header "${PROJECT_SOURCE_DIR}/third_party/xxhash/xxhash.h")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${xxhash_header}")
+file(SHA256 "${xxhash_header}" xxhash_sha)
+if(NOT xxhash_sha STREQUAL "17973c0dc49d9854ca26caa191f0e12f7a424b68858d9a78de3860d959d85e4b")
+    message(FATAL_ERROR "Expected the unmodified xxHash v0.8.3 header with LF endings")
+endif()
+
+terra_add_module(core src/version.cpp src/fp_env.cpp src/log.cpp src/memory.cpp src/hash.cpp)
 target_include_directories(terra_core PUBLIC "${PROJECT_BINARY_DIR}/generated")
+target_include_directories(terra_core SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/xxhash")
 
 if(TERRA_ENABLE_PROFILING)
     find_package(Tracy CONFIG REQUIRED)

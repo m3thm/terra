@@ -5,9 +5,21 @@ add_executable(terra_tests
     tests/core/fp_env_test.cpp
     tests/core/utilities_test.cpp
     tests/core/bytes_test.cpp
+    tests/core/hash_test.cpp
 )
 
 terra_settings(terra_tests)
+
+set(hash_reference "${PROJECT_SOURCE_DIR}/golden/generator-v0/hash.txt")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${hash_reference}")
+file(STRINGS "${hash_reference}" hash_line REGEX "^hash[.]sweep  ")
+string(REGEX MATCH "^hash[.]sweep  ([0-9a-f]+)  #" matched "${hash_line}")
+set(hash_expected "${CMAKE_MATCH_1}")
+string(LENGTH "${hash_expected}" hash_length)
+if(NOT hash_length EQUAL 32)
+    message(FATAL_ERROR "Invalid hash.sweep entry in ${hash_reference}")
+endif()
+target_compile_definitions(terra_tests PRIVATE TERRA_HASH_EXPECTED="${hash_expected}")
 
 target_link_libraries(terra_tests PRIVATE
     Terra::core
