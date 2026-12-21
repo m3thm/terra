@@ -1,0 +1,37 @@
+name: Terra nightly
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmarks:
+    runs-on: ubuntu-24.04
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/build/vcpkg
+      VCPKG_DISABLE_METRICS: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: microsoft/vcpkg
+          ref: ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0
+          path: build/vcpkg
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+          ./build/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+          cmake --preset linux-gcc-release -DTERRA_BUILD_BENCH=ON -DTERRA_BUILD_TESTS=OFF
+          cmake --build --preset linux-gcc-release --target terra_bench
+          build/linux-gcc-release/terra_bench --benchmark_out=build/bench.json --benchmark_out_format=json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-linux-gcc
+          path: build/bench.json
+          if-no-files-found: error

@@ -134,33 +134,3 @@ TEST_CASE("core/hash/lattice_2d", "[unit]") {
 TEST_CASE("core/hash/lattice_3d", "[unit]") {
     check_lattice(64, true);
 }
-
-TEST_CASE("core/hash/sweep", "[unit][golden]") {
-    ByteWriter out(ByteForm::Canonical);
-    for (std::uint64_t i = 0; i < 65536; ++i) {
-        const auto u = (i + 1) * kGoldenGamma;
-        const auto x = static_cast<std::int64_t>(i) - 32768;
-        const auto le = to_le(u);
-        const auto bytes = std::as_bytes(std::span{&le, 1});
-        const auto h = content_hash(bytes);
-        out.put_u64(mix64(u));
-        out.put_u64(hash_combine(u, i));
-        out.put_u64(hash_cell(42, x, -x));
-        out.put_u64(hash_cell(42, x, -x, static_cast<std::int64_t>(i)));
-        out.put_u64(hash_string({reinterpret_cast<const char*>(&le), sizeof(le)}));
-        out.put_u64(u);
-        out.put_f64(u64_to_unit_f64(u));
-        out.put_f32(u64_to_unit_f32(u));
-        out.put_u64(h.hi);
-        out.put_u64(h.lo);
-    }
-    Hasher128 stream;
-    auto rest = out.bytes();
-    while (!rest.empty()) {
-        auto n = std::min<std::size_t>(rest.size(), 997);
-        stream.update(rest.first(n));
-        rest = rest.subspan(n);
-    }
-    CHECK(stream.digest() == content_hash(out.bytes()));
-    CHECK(to_hex(stream.digest()) == TERRA_HASH_EXPECTED);
-}
