@@ -1,0 +1,8 @@
+/build/
+/CMakeUserPresets.json
+/vcpkg_installed/
+.vs/
+.idea/
+.cache/
+.DS_Store
+compile_commands.json

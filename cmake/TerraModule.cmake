@@ -1,0 +1,33 @@
+function(terra_settings target)
+    target_compile_features(${target} PUBLIC cxx_std_20)
+    set_target_properties(${target} PROPERTIES
+        POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden
+        VISIBILITY_INLINES_HIDDEN ON COMPILE_WARNING_AS_ERROR "${TERRA_WARNINGS_AS_ERRORS}")
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /utf-8 /permissive- /Zc:__cplusplus /Zc:preprocessor)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion
+            -Wsign-conversion -Wshadow -Wdouble-promotion -Wold-style-cast -Wnon-virtual-dtor
+            -Woverloaded-virtual -Wcast-align -Wnull-dereference -Wformat=2 -Wimplicit-fallthrough)
+    endif()
+    if(NOT TERRA_SANITIZE STREQUAL "none")
+        if(MSVC)
+            message(FATAL_ERROR "Use a Linux Clang sanitizer preset")
+        endif()
+        string(REPLACE "+" "," modes "${TERRA_SANITIZE}")
+        target_compile_options(${target} PRIVATE -fsanitize=${modes} -fno-omit-frame-pointer)
+        target_link_options(${target} PUBLIC -fsanitize=${modes})
+    endif()
+endfunction()
+
+function(terra_add_module name)
+    add_library(terra_${name} STATIC ${ARGN})
+    add_library(Terra::${name} ALIAS terra_${name})
+    target_include_directories(terra_${name} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    terra_settings(terra_${name})
+    if(MSVC)
+        target_compile_options(terra_${name} PRIVATE /GR-)
+    else()
+        target_compile_options(terra_${name} PRIVATE -fno-rtti)
+    endif()
+endfunction()

@@ -1,0 +1,72 @@
+name: Terra CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m venv build/format && build/format/bin/pip install clang-format==18.1.8 && build/format/bin/clang-format --dry-run --Werror $(git ls-files '*.cpp' '*.h' ':!third_party/**')
+
+  build-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - { os: ubuntu-24.04, family: linux-gcc }
+          - { os: ubuntu-24.04-arm, family: linux-gcc }
+          - { os: windows-2025, family: windows-msvc }
+          - { os: macos-15, family: macos-clang }
+        config: [debug, release]
+    runs-on: ${{ matrix.platform.os }}
+    env:
+      PRESET: ${{ matrix.platform.family }}-${{ matrix.config }}
+      VCPKG_ROOT: ${{ github.workspace }}/build/vcpkg
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/build/packages
+      VCPKG_DISABLE_METRICS: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          ref: ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0
+          path: build/vcpkg
+          persist-credentials: false
+      - if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - run: mkdir -p build/packages
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./build/vcpkg/bootstrap-vcpkg.bat -disableMetrics
+      - if: runner.os != 'Windows'
+        run: |
+          ./build/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sudo apt-get update
+            sudo apt-get install -y ccache ninja-build
+          else
+            command -v ninja || brew install ninja
+            command -v ccache || brew install ccache
+          fi
+          echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_DIR=$GITHUB_WORKSPACE/build/ccache" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            build/packages
+            build/ccache
+          key: terra-${{ matrix.platform.os }}-${{ matrix.config }}-${{ hashFiles('vcpkg*.json') }}-${{ github.sha }}
+          restore-keys: |
+            terra-${{ matrix.platform.os }}-${{ matrix.config }}-${{ hashFiles('vcpkg*.json') }}-
+      - run: cmake --preset "$PRESET" -DTERRA_WARNINGS_AS_ERRORS=ON
+      - run: cmake --build --preset "$PRESET"
+      - run: ctest --preset "$PRESET"
