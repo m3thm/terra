@@ -1,0 +1,7 @@
+function(terra_apply_fp_flags target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /fp:precise)
+    else()
+        target_compile_options(${target} PRIVATE -fno-fast-math -ffp-contract=off)
+    endif()
+endfunction()

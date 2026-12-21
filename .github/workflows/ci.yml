@@ -70,3 +70,19 @@ jobs:
       - run: cmake --preset "$PRESET" -DTERRA_WARNINGS_AS_ERRORS=ON
       - run: cmake --build --preset "$PRESET"
       - run: ctest --preset "$PRESET"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Check determinism rules
+        run: |
+          python tools/check_determinism.py --test
+          python tools/check_determinism.py
+      - name: Check MSVC floating-point canary
+        if: runner.os == 'Windows' && matrix.config == 'release'
+        shell: pwsh
+        run: ./tools/run_canary.ps1
+      - name: Check GCC and Clang contraction on ARM64
+        if: matrix.platform.os == 'ubuntu-24.04-arm' && matrix.config == 'release'
+        run: |
+          CXX=g++ bash tools/run_canary.sh
+          CXX=clang++ bash tools/run_canary.sh
