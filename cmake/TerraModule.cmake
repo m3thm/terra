@@ -1,15 +1,13 @@
+include(${CMAKE_CURRENT_LIST_DIR}/TerraFpFlags.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/TerraWarnings.cmake)
+
 function(terra_settings target)
     target_compile_features(${target} PUBLIC cxx_std_20)
     set_target_properties(${target} PROPERTIES
         POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden
         VISIBILITY_INLINES_HIDDEN ON COMPILE_WARNING_AS_ERROR "${TERRA_WARNINGS_AS_ERRORS}")
-    if(MSVC)
-        target_compile_options(${target} PRIVATE /W4 /utf-8 /permissive- /Zc:__cplusplus /Zc:preprocessor)
-    else()
-        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion
-            -Wsign-conversion -Wshadow -Wdouble-promotion -Wold-style-cast -Wnon-virtual-dtor
-            -Woverloaded-virtual -Wcast-align -Wnull-dereference -Wformat=2 -Wimplicit-fallthrough)
-    endif()
+    terra_apply_fp_flags(${target})
+    terra_apply_warnings(${target})
     if(NOT TERRA_SANITIZE STREQUAL "none")
         if(MSVC)
             message(FATAL_ERROR "Use a Linux Clang sanitizer preset")
