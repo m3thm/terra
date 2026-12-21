@@ -86,3 +86,12 @@ jobs:
         run: |
           CXX=g++ bash tools/run_canary.sh
           CXX=clang++ bash tools/run_canary.sh
+      - name: Check core with Clang ASan and UBSan
+        if: matrix.platform.os == 'ubuntu-24.04' && matrix.config == 'debug'
+        env:
+          UBSAN_OPTIONS: halt_on_error=1
+          ASAN_OPTIONS: detect_leaks=1
+        run: |
+          cmake --preset linux-clang-asan-ubsan -DTERRA_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset linux-clang-asan-ubsan
+          ctest --preset linux-clang-asan-ubsan
