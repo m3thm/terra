@@ -1,6 +1,19 @@
 find_package(Catch2 3 CONFIG REQUIRED)
 
+add_library(terra_test_support STATIC tests/support/hash_sweep.cpp)
+terra_settings(terra_test_support)
+target_include_directories(terra_test_support PUBLIC tests/support)
+target_link_libraries(terra_test_support PUBLIC Terra::core)
+
+add_executable(terra_golden tests/golden_main.cpp)
+terra_settings(terra_golden)
+target_compile_definitions(terra_golden PRIVATE TERRA_GOLDEN_ROOT="${PROJECT_SOURCE_DIR}/golden")
+target_link_libraries(terra_golden PRIVATE terra_test_support)
+add_test(NAME golden/all/check COMMAND terra_golden --check)
+set_tests_properties(golden/all/check PROPERTIES LABELS golden)
+
 add_executable(terra_tests
+    tests/support_test.cpp
     tests/core/version_test.cpp
     tests/core/fp_env_test.cpp
     tests/core/utilities_test.cpp
@@ -10,19 +23,8 @@ add_executable(terra_tests
 
 terra_settings(terra_tests)
 
-set(hash_reference "${PROJECT_SOURCE_DIR}/golden/generator-v0/hash.txt")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${hash_reference}")
-file(STRINGS "${hash_reference}" hash_line REGEX "^hash[.]sweep  ")
-string(REGEX MATCH "^hash[.]sweep  ([0-9a-f]+)  #" matched "${hash_line}")
-set(hash_expected "${CMAKE_MATCH_1}")
-string(LENGTH "${hash_expected}" hash_length)
-if(NOT hash_length EQUAL 32)
-    message(FATAL_ERROR "Invalid hash.sweep entry in ${hash_reference}")
-endif()
-target_compile_definitions(terra_tests PRIVATE TERRA_HASH_EXPECTED="${hash_expected}")
-
 target_link_libraries(terra_tests PRIVATE
-    Terra::core
+    terra_test_support
     Catch2::Catch2WithMain
 )
 

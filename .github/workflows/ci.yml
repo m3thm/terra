@@ -69,6 +69,18 @@ jobs:
             terra-${{ matrix.platform.os }}-${{ matrix.config }}-${{ hashFiles('vcpkg*.json') }}-
       - run: cmake --preset "$PRESET" -DTERRA_WARNINGS_AS_ERRORS=ON
       - run: cmake --build --preset "$PRESET"
+
+      - name: Capture golden output
+        run: |
+          exe="build/$PRESET/terra_golden"
+          if [[ "$RUNNER_OS" == Windows ]]; then exe="$exe.exe"; fi
+          "$exe" --print > build/golden.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: golden-${{ matrix.platform.os }}-${{ matrix.config }}
+          path: build/golden.txt
+          if-no-files-found: error
+
       - run: ctest --preset "$PRESET"
       - uses: actions/setup-python@v6
         with:
@@ -95,3 +107,27 @@ jobs:
           cmake --preset linux-clang-asan-ubsan -DTERRA_WARNINGS_AS_ERRORS=ON
           cmake --build --preset linux-clang-asan-ubsan
           ctest --preset linux-clang-asan-ubsan
+
+
+  determinism-compare:
+    needs: build-test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -B tools/test_golden.py
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: golden-*
+          path: build/outputs
+          merge-multiple: false
+      - name: Compare all eight outputs and committed goldens
+        shell: bash
+        run: |
+          set -o pipefail
+          python tools/golden.py compare build/outputs 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
