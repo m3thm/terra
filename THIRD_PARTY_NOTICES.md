@@ -18,3 +18,9 @@ SplitMix64 reference by Sebastiano Vigna and xoshiro256** 1.0 with jump constant
 Derived from musl v1.2.5 at 0784374d561435f7c787a555aeab8ede699ed298, including FreeBSD msun / fdlibm and Arm Optimized Routines. Source mirror https://github.com/ifduyue/musl/tree/v1.2.5/src/math
 
 Keep the original file notices and distribute the [full upstream copyright and license notices](third_party/musl/COPYRIGHT) with this code. The collection includes musl and Arm MIT terms and the original Sun and other permissive notices. Terra's changes are recorded in each generated file and tools/mathgen/import_math.py.
+
+## JSON for Modern C++ 3.12.0
+
+Copyright 2013–2025 Niels Lohmann. MIT. Used privately in terra_config.
+Include the full installed notice from `share/nlohmann-json/copyright`
+with distributions. See [upstream license](https://github.com/nlohmann/json/blob/v3.12.0/LICENSE.MIT).

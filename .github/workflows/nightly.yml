@@ -37,3 +37,31 @@ jobs:
           name: benchmark-linux-gcc
           path: build/bench.json
           if-no-files-found: error
+
+
+  fuzz:
+    runs-on: ubuntu-24.04
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/build/vcpkg
+      VCPKG_DISABLE_METRICS: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: microsoft/vcpkg
+          ref: ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0
+          path: build/vcpkg
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang-18 libclang-rt-18-dev
+          ./build/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+          bash tools/run_fuzz.sh
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: fuzz-failures
+          path: build/fuzz/failures/
+          if-no-files-found: ignore

@@ -1,4 +1,6 @@
 algebra.operations  59903d84954a98d5e7014fa83bdc588d  # 32768 records per precision, seed 707
+config.canonical  0041e872e0aa818346cdada0beac133e  # migrated fixture v3 with defaults
+config.decimals  081016311159f903a3519d66471c2a05  # 16 raw binary64 words in corpus order
 hash.sweep  5a4eb8e573cc5ecacd642bfa298af6b7  # 65536 canonical F3 records
 math.acos  fe388cc68f0750e51d894ce744cecf90  # 10000000 inputs, math key 42
 math.asin  dccff8476fd3d75224af4f22658e616a  # 10000000 inputs, math key 42

@@ -31,3 +31,7 @@ F7 adds algebra.operations for both precisions. Existing records are unchanged. 
 ### Golden update · retain pre-release v0
 
 F8 adds fixed-block and fixed-tree coverage across five worker counts. Retain generator v0. All 25 F7 entries are unchanged.
+
+### Golden update · retain pre-release v0
+
+F9 adds binary64 input bits and migrated canonical config bytes. Retain generator v0. All 26 F8 entries are unchanged.

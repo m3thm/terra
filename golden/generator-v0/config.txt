@@ -1,0 +1,2 @@
+config.canonical  0041e872e0aa818346cdada0beac133e  # migrated fixture v3 with defaults
+config.decimals  081016311159f903a3519d66471c2a05  # 16 raw binary64 words in corpus order

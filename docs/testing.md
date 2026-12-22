@@ -23,3 +23,11 @@ ASan and UBSan remain separate. For UBSan builds only, parallel.cpp supplies the
 
 Compare parallel.blocks across the eight normal artifacts and check the nightly file separately. The five worker counts must actually start, including 64. A worker-count failure indicates a resource or startup issue. Inspect that before comparing bytes.
 Use the bench_parallel filter with real-time medians. Divide the blocks row by 4096 to obtain time per block. Use the zero-worker scale row as the inline baseline.
+
+## Configuration
+
+Run CTest with `-R '^config/' --no-tests=error` and the full golden check. The decimal sweep records the raw bits of 16 binary64 values in fixture order. The other config record hashes a migrated document with defaults.
+Check both against all eight artifacts. Compare exports from terra_config_export across Debug and Release. Its arguments are the Markdown and JSON output paths.
+
+On Ubuntu with Clang, compiler-rt, Ninja and VCPKG_ROOT set, run `bash tools/run_fuzz.sh`. The nightly job spends 120 seconds per harness. Use FUZZ_SECONDS to adjust the duration. Reproduce a saved failure by passing its file as the only argument to the corresponding build/fuzz/terra_fuzz_config or build/fuzz/terra_fuzz_bytes binary.
+Add a regression test before accepting a fix. Benchmark bench_config_parse includes schema compilation, migration, validation, default expansion and serialization. Timing is informational.
