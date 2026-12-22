@@ -14,3 +14,21 @@ if(TERRA_ENABLE_PROFILING)
     target_compile_definitions(terra_core PUBLIC TERRA_ENABLE_PROFILING=1)
     target_link_libraries(terra_core PUBLIC Tracy::TracyClient)
 endif()
+
+set(math_ports
+    src/detmath/sin.cpp src/detmath/cos.cpp src/detmath/tan.cpp
+    src/detmath/asin.cpp src/detmath/acos.cpp src/detmath/atan.cpp src/detmath/atan2.cpp
+    src/detmath/exp.cpp src/detmath/exp2.cpp src/detmath/log.cpp src/detmath/log2.cpp
+    src/detmath/pow.cpp src/detmath/hypot.cpp src/detmath/cbrt.cpp
+    src/detmath/kernel_sin.cpp src/detmath/kernel_cos.cpp src/detmath/kernel_tan.cpp
+    src/detmath/kernel_rem_pio2.cpp src/detmath/kernel_rem_pio2_large.cpp
+)
+target_sources(terra_core PRIVATE ${math_ports})
+# Upstream C conversions are isolated to the imported translation units.
+if(MSVC)
+    set_source_files_properties(${math_ports} PROPERTIES COMPILE_OPTIONS
+        "/wd4244;/wd4267;/wd4146;/wd4309;/wd4245;/wd4018;/wd4706;/wd4701;/wd4703")
+else()
+    set_source_files_properties(${math_ports} PROPERTIES COMPILE_OPTIONS
+        "-Wno-old-style-cast;-Wno-conversion;-Wno-sign-conversion")
+endif()

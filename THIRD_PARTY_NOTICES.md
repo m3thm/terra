@@ -12,3 +12,9 @@ Optional development dependency for terra_bench. Apache-2.0. See https://github.
 ## Procedural random generators
 
 SplitMix64 reference by Sebastiano Vigna and xoshiro256** 1.0 with jump constants by David Blackman and Sebastiano Vigna. The authors dedicated the reference code to the public domain. Source and notices are available at https://prng.di.unimi.it/splitmix64.c and https://prng.di.unimi.it/xoshiro256starstar.c.
+
+## Deterministic math
+
+Derived from musl v1.2.5 at 0784374d561435f7c787a555aeab8ede699ed298, including FreeBSD msun / fdlibm and Arm Optimized Routines. Source mirror https://github.com/ifduyue/musl/tree/v1.2.5/src/math
+
+Keep the original file notices and distribute the [full upstream copyright and license notices](third_party/musl/COPYRIGHT) with this code. The collection includes musl and Arm MIT terms and the original Sun and other permissive notices. Terra's changes are recorded in each generated file and tools/mathgen/import_math.py.

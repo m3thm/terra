@@ -27,8 +27,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ninja-build
           ./build/vcpkg/bootstrap-vcpkg.sh -disableMetrics
-          cmake --preset linux-gcc-release -DTERRA_BUILD_BENCH=ON -DTERRA_BUILD_TESTS=OFF
-          cmake --build --preset linux-gcc-release --target terra_bench
+          cmake --preset linux-gcc-release -DTERRA_BUILD_BENCH=ON -DTERRA_BUILD_TESTS=ON
+          cmake --build --preset linux-gcc-release --target terra_bench terra_golden
+          build/linux-gcc-release/terra_golden --nightly > build/nightly.txt
+          diff -u golden/nightly-v0.txt build/nightly.txt
           build/linux-gcc-release/terra_bench --benchmark_out=build/bench.json --benchmark_out_format=json
       - uses: actions/upload-artifact@v7
         with:

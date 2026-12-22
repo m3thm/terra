@@ -39,3 +39,25 @@ BENCHMARK(bench_xoshiro);
 BENCHMARK(bench_mix);
 BENCHMARK(bench_cell);
 } // namespace
+
+namespace {
+#define MATH_BENCH(name, expr)                                                                     \
+    void bench_##name(benchmark::State& state) {                                                   \
+        double x = 0.5;                                                                            \
+        for (auto _ : state) {                                                                     \
+            benchmark::DoNotOptimize(x);                                                           \
+            auto y = (expr);                                                                       \
+            benchmark::DoNotOptimize(y);                                                           \
+            x += 0x1p-30;                                                                          \
+        }                                                                                          \
+    }                                                                                              \
+    BENCHMARK(bench_##name)
+MATH_BENCH(sin, terra::math::sin(x));
+MATH_BENCH(cos, terra::math::cos(x));
+MATH_BENCH(atan, terra::math::atan(x));
+MATH_BENCH(exp, terra::math::exp(x));
+MATH_BENCH(log, terra::math::log(x));
+MATH_BENCH(pow, terra::math::pow(x, 1.25));
+MATH_BENCH(sqrt, terra::math::sqrt(x));
+#undef MATH_BENCH
+} // namespace

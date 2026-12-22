@@ -19,3 +19,7 @@ Retain generator v0. The new runner reproduces the original hash.sweep bytes and
 ### Golden update · retain pre-release v0
 
 F5 adds SplitMix64, xoshiro256**, counter and helper sweeps. Existing F3 output is unchanged.
+
+### Golden update · retain pre-release v0
+
+F6 adds deterministic math and normal_pair sweeps.
