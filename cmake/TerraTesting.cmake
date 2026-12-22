@@ -6,10 +6,11 @@ add_library(terra_test_support STATIC
     tests/support/math_sweep.cpp
     tests/support/algebra_sweep.cpp
     tests/support/parallel_sweep.cpp
+    tests/support/config_sweep.cpp
 )
 terra_settings(terra_test_support)
 target_include_directories(terra_test_support PUBLIC tests/support)
-target_link_libraries(terra_test_support PUBLIC Terra::core)
+target_link_libraries(terra_test_support PUBLIC Terra::core Terra::config)
 
 add_executable(terra_golden tests/golden_main.cpp)
 terra_settings(terra_golden)
@@ -29,6 +30,7 @@ add_executable(terra_tests
     tests/core/math_test.cpp
     tests/core/algebra_test.cpp
     tests/core/parallel_test.cpp
+    tests/config/config_test.cpp
 )
 
 terra_settings(terra_tests)
@@ -51,3 +53,7 @@ foreach(mode IN ITEMS custom overflow oom assertion)
     add_test(NAME core/memory/${mode} COMMAND terra_memory_probe ${mode})
     set_tests_properties(core/memory/${mode} PROPERTIES LABELS unit)
 endforeach()
+
+add_executable(terra_config_export tools/config_export.cpp)
+terra_settings(terra_config_export)
+target_link_libraries(terra_config_export PRIVATE Terra::config)
