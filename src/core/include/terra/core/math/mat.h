@@ -37,9 +37,13 @@ static_assert(impl::packed<Mat4f, float, 16> && impl::packed<Mat4d, double, 16>)
 // Each output starts at k=0 and accumulates in increasing k, without contraction.
 template <Real T, std::size_t N>
 constexpr Vec<T, N> operator*(const Mat<T, N>& m, Vec<T, N> v) noexcept {
-    auto result = m[0] * v[0];
-    for (std::size_t k = 1; k < N; ++k)
-        result = result + m[k] * v[k];
+    Vec<T, N> result{};
+    for (std::size_t r = 0; r < N; ++r) {
+        T sum = m[0][r] * v[0];
+        for (std::size_t k = 1; k < N; ++k)
+            sum = sum + m[k][r] * v[k];
+        result[r] = sum;
+    }
     return result;
 }
 

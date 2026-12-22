@@ -23,3 +23,7 @@ F5 adds SplitMix64, xoshiro256**, counter and helper sweeps. Existing F3 output 
 ### Golden update · retain pre-release v0
 
 F6 adds deterministic math and normal_pair sweeps.
+
+### Golden update · retain pre-release v0
+
+F7 adds algebra.operations for both precisions. Existing records are unchanged. Retain generator v0 for coverage only.
