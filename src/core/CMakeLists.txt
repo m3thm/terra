@@ -6,6 +6,15 @@ if(NOT xxhash_sha STREQUAL "17973c0dc49d9854ca26caa191f0e12f7a424b68858d9a78de38
 endif()
 
 terra_add_module(core src/version.cpp src/fp_env.cpp src/log.cpp src/memory.cpp src/hash.cpp)
+
+find_package(Threads REQUIRED)
+target_sources(terra_core PRIVATE src/parallel.cpp)
+target_link_libraries(terra_core PUBLIC Threads::Threads)
+# UBSan vptr checks in callers need type information from the executor definitions.
+if(NOT MSVC AND TERRA_SANITIZE MATCHES "undefined")
+    set_property(SOURCE src/parallel.cpp APPEND PROPERTY COMPILE_OPTIONS -frtti)
+endif()
+
 target_include_directories(terra_core PUBLIC "${PROJECT_BINARY_DIR}/generated")
 target_include_directories(terra_core SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/xxhash")
 

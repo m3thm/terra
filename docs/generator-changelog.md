@@ -27,3 +27,7 @@ F6 adds deterministic math and normal_pair sweeps.
 ### Golden update · retain pre-release v0
 
 F7 adds algebra.operations for both precisions. Existing records are unchanged. Retain generator v0 for coverage only.
+
+### Golden update · retain pre-release v0
+
+F8 adds fixed-block and fixed-tree coverage across five worker counts. Retain generator v0. All 25 F7 entries are unchanged.

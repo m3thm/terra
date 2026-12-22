@@ -5,6 +5,7 @@ add_library(terra_test_support STATIC
     tests/support/rng_sweep.cpp
     tests/support/math_sweep.cpp
     tests/support/algebra_sweep.cpp
+    tests/support/parallel_sweep.cpp
 )
 terra_settings(terra_test_support)
 target_include_directories(terra_test_support PUBLIC tests/support)
@@ -27,6 +28,7 @@ add_executable(terra_tests
     tests/core/rng_test.cpp
     tests/core/math_test.cpp
     tests/core/algebra_test.cpp
+    tests/core/parallel_test.cpp
 )
 
 terra_settings(terra_tests)

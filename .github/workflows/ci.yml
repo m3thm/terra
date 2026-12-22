@@ -109,6 +109,33 @@ jobs:
           ctest --preset linux-clang-asan-ubsan
 
 
+  parallel-tsan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/build/vcpkg
+      VCPKG_DISABLE_METRICS: '1'
+      TSAN_OPTIONS: halt_on_error=1
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: microsoft/vcpkg
+          ref: ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0
+          path: build/vcpkg
+          persist-credentials: false
+      - name: Build and run all parallel tests with ThreadSanitizer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+          ./build/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+          cmake --preset linux-clang-tsan -DTERRA_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset linux-clang-tsan --target terra_tests
+          ctest --preset linux-clang-tsan -R '^core/parallel/' --no-tests=error --timeout 300 --output-on-failure
+
+
   determinism-compare:
     needs: build-test
     if: ${{ !cancelled() }}
