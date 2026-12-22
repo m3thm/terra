@@ -15,3 +15,7 @@ Generator v0 records hash.sweep from 65,536 canonical records using XXH3-128 v0.
 ### F4 · Shared golden runner
 
 Retain generator v0. The new runner reproduces the original hash.sweep bytes and digest. No reference values changed.
+
+### Golden update · retain pre-release v0
+
+F5 adds SplitMix64, xoshiro256**, counter and helper sweeps. Existing F3 output is unchanged.

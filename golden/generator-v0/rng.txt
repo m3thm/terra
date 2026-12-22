@@ -1,0 +1,4 @@
+rng.counter  fdc332226914227e09ca42b3325c7870  # 65536 indexed outputs
+rng.helpers  199076b19421b1ba519cdfa274a18c68  # 4096 mixed draws
+rng.splitmix64  9f925e5cfa393748f758152c361e71fb  # 65536 seed-zero outputs
+rng.xoshiro256ss  b3da39e0d77db6cd03385838aa51484a  # 65536 seed-zero outputs
