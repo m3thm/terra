@@ -1,6 +1,6 @@
 find_package(Catch2 3 CONFIG REQUIRED)
 
-add_library(terra_test_support STATIC tests/support/hash_sweep.cpp tests/support/rng_sweep.cpp)
+add_library(terra_test_support STATIC tests/support/hash_sweep.cpp tests/support/rng_sweep.cpp tests/support/math_sweep.cpp)
 terra_settings(terra_test_support)
 target_include_directories(terra_test_support PUBLIC tests/support)
 target_link_libraries(terra_test_support PUBLIC Terra::core)
@@ -20,9 +20,11 @@ add_executable(terra_tests
     tests/core/bytes_test.cpp
     tests/core/hash_test.cpp
     tests/core/rng_test.cpp
+    tests/core/math_test.cpp
 )
 
 terra_settings(terra_tests)
+target_compile_definitions(terra_tests PRIVATE TERRA_ULP_FILE="${PROJECT_SOURCE_DIR}/tests/data/math.bin")
 
 target_link_libraries(terra_tests PRIVATE
     terra_test_support

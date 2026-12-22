@@ -1,6 +1,7 @@
 #pragma once
 #include "terra/core/bits.h"
 #include "terra/core/hash.h"
+#include "terra/core/math/detmath.h"
 #include <array>
 #include <cmath>
 #include <cstdlib>
@@ -133,11 +134,10 @@ template <class R, class T, std::size_t N> void shuffle(R& rng, std::span<T, N> 
     }
 }
 
-// F6 provides the deterministic transcendental operations.
-template <class Math, class R> std::pair<double, double> normal_pair(R& rng) {
+template <class R> std::pair<double, double> normal_pair(R& rng) {
     const double u = 1.0 - uniform_f64(rng);
     const double angle = 0x1.921fb54442d18p+2 * uniform_f64(rng);
-    const double radius = std::sqrt(-2.0 * Math::log(u));
-    return {radius * Math::cos(angle), radius * Math::sin(angle)};
+    const double radius = math::sqrt(-2.0 * math::log(u));
+    return {radius * math::cos(angle), radius * math::sin(angle)};
 }
 } // namespace terra

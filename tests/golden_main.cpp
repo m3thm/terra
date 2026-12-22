@@ -70,12 +70,12 @@ int main(int argc, char** argv) {
         std::printf("%u\n", static_cast<unsigned>(terra::kGeneratorVersion));
         return 0;
     }
-    const auto mode = argc == 1          ? mode_from_env()
-                      : arg == "--print" ? "print"
-                      : arg == "--check" ? "check"
-                                         : "invalid";
+    const auto mode = argc == 1                                  ? mode_from_env()
+                      : (arg == "--print" || arg == "--nightly") ? "print"
+                      : arg == "--check"                         ? "check"
+                                                                 : "invalid";
     if (mode != "check" && mode != "print" && mode != "update") {
-        std::fprintf(stderr, "Expected --check or --print\n");
+        std::fprintf(stderr, "Expected --check, --nightly or --print\n");
         return 2;
     }
     Lines lines;
@@ -89,6 +89,11 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "Failed or duplicate golden case\n");
             return 1;
         }
+    }
+    for (const auto& line : terra::test::math_sweeps(arg == "--nightly")) {
+        const auto pos = line.find("  ");
+        if (pos == std::string::npos || !lines.emplace(line.substr(0, pos), line).second)
+            return 1;
     }
     if (mode == "check")
         return check(lines) ? 0 : 1;

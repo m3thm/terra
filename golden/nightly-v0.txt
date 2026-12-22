@@ -1,0 +1,24 @@
+hash.sweep  5a4eb8e573cc5ecacd642bfa298af6b7  # 65536 canonical F3 records
+math.acos  fe388cc68f0750e51d894ce744cecf90  # 10000000 inputs, math key 42
+math.asin  dccff8476fd3d75224af4f22658e616a  # 10000000 inputs, math key 42
+math.atan  ce4ac18d5ff838916186af3caeb22914  # 10000000 inputs, math key 42
+math.atan2  d345238a0409d110209f7f8ecfd0b4f1  # 10000000 inputs, math key 42
+math.cbrt  93f3164c4dc360f69363dccfa33d92df  # 10000000 inputs, math key 42
+math.cos  be8a75f9cdda9cacd4e68595574d93ee  # 10000000 inputs, math key 42
+math.dd  7a928cface63539b5cf04ff4711d43b8  # 10000000 inputs, math key 42
+math.exact  a30bdda189b6eb82ce211b85e628cd85  # 10000000 inputs, math key 42
+math.exp  965f37910106758f9013bc3e021ea852  # 10000000 inputs, math key 42
+math.exp2  8b269fb0afd9d9943da9f3f9f63e8342  # 10000000 inputs, math key 42
+math.helpers  15b79682d3865dc2203f3d8d0f3d1c9a  # 10000000 inputs, math key 42
+math.hypot  7aa8d48ac584d5f9d90e2039386a5a9d  # 10000000 inputs, math key 42
+math.log  30f3cfe9f9e8ba00cff8ea5e8db54cd2  # 10000000 inputs, math key 42
+math.log2  85fcfa68223caa2627b73f1f24645f07  # 10000000 inputs, math key 42
+math.normal  290ce92d6624dd343682d9e9ed340d73  # 10000000 inputs, math key 42
+math.pow  6cf556a269093a581b55e9c4c338df7b  # 10000000 inputs, math key 42
+math.sin  dd7c347b6a11cde4c5c041ddc27115bb  # 10000000 inputs, math key 42
+math.sqrt  26686f967975c67c82c4e86e24db5fd4  # 10000000 inputs, math key 42
+math.tan  7d6d5c375dc3f4306c664f1c88313920  # 10000000 inputs, math key 42
+rng.counter  fdc332226914227e09ca42b3325c7870  # 65536 indexed outputs
+rng.helpers  199076b19421b1ba519cdfa274a18c68  # 4096 mixed draws
+rng.splitmix64  9f925e5cfa393748f758152c361e71fb  # 65536 seed-zero outputs
+rng.xoshiro256ss  b3da39e0d77db6cd03385838aa51484a  # 65536 seed-zero outputs

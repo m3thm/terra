@@ -3,6 +3,7 @@
 #include "terra/core/hash.h"
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace terra::test {
 class GoldenRecorder {
@@ -53,6 +54,7 @@ class GoldenRecorder {
     }
 };
 
+std::vector<std::string> math_sweeps(bool nightly);
 std::string hash_sweep();
 std::string counter_sweep();
 std::string helpers_sweep();

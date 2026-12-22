@@ -1,6 +1,6 @@
 # ADR-0006 · Hash and random stream definitions
 
-Status — Proposed for review. Hashing implemented in F3 and integer random streams in F5. Deterministic normal-pair math follows in F6.
+Status — Proposed for review. Hashing implemented in F3, integer random streams in F5 and deterministic normal pairs in F6.
 
 Context — Stable coordinates, stream labels and canonical byte fingerprints must reproduce across supported targets.
 

@@ -118,17 +118,6 @@ TEST_CASE("core/rng/shuffle", "[unit]") {
 }
 
 TEST_CASE("core/rng/box_muller", "[unit]") {
-    struct TestMath {
-        static double log(double x) {
-            return std::log(x);
-        }
-        static double cos(double x) {
-            return std::cos(x);
-        }
-        static double sin(double x) {
-            return std::sin(x);
-        }
-    };
     struct Fixed {
         std::uint64_t first;
         unsigned calls = 0;
@@ -137,10 +126,10 @@ TEST_CASE("core/rng/box_muller", "[unit]") {
         }
     };
     Fixed half{1ULL << 63};
-    const auto p = normal_pair<TestMath>(half);
+    const auto p = normal_pair(half);
     CHECK(std::abs(p.first - 1.1774100225154747) < 1e-14);
     CHECK(p.second == 0.0);
     CHECK(half.calls == 2);
     Fixed edge{UINT64_MAX};
-    CHECK(std::isfinite(normal_pair<TestMath>(edge).first));
+    CHECK(std::isfinite(normal_pair(edge).first));
 }
