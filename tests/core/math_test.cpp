@@ -124,3 +124,49 @@ TEST_CASE("core/math/dd", "[math]") {
     CHECK(m::dd_mul(p, {2., 0.}).lo == -0x1p-53);
     CHECK(m::two_prod(0x1.0000002p1000, 0x1.ffffffcp-1001).lo == -0x1p-54);
 }
+
+TEST_CASE("core/math/float_wrappers", "[math]") {
+    constexpr float x = 0.375F, y = 0.625F;
+    constexpr double a = static_cast<double>(x), b = static_cast<double>(y);
+    auto check = [](float actual, double reference) {
+        CHECK(float_bits(actual) == float_bits(static_cast<float>(reference)));
+    };
+    check(m::sin(x), m::sin(a));
+    check(m::cos(x), m::cos(a));
+    check(m::tan(x), m::tan(a));
+    check(m::asin(x), m::asin(a));
+    check(m::acos(x), m::acos(a));
+    check(m::atan(x), m::atan(a));
+    check(m::exp(x), m::exp(a));
+    check(m::exp2(x), m::exp2(a));
+    check(m::log(x), m::log(a));
+    check(m::log2(x), m::log2(a));
+    check(m::cbrt(x), m::cbrt(a));
+    check(m::sqrt(x), m::sqrt(a));
+    check(m::abs(x), m::abs(a));
+    check(m::floor(x), m::floor(a));
+    check(m::ceil(x), m::ceil(a));
+    check(m::trunc(x), m::trunc(a));
+    check(m::smoothstep(x), m::smoothstep(a));
+    check(m::smootherstep(x), m::smootherstep(a));
+    check(m::fract(x), m::fract(a));
+    check(m::deg_to_rad(x), m::deg_to_rad(a));
+    check(m::rad_to_deg(x), m::rad_to_deg(a));
+    check(m::atan2(x, y), m::atan2(a, b));
+    check(m::pow(x, y), m::pow(a, b));
+    check(m::hypot(x, y), m::hypot(a, b));
+    check(m::copysign(x, y), m::copysign(a, b));
+    check(m::min(x, y), m::min(a, b));
+    check(m::max(x, y), m::max(a, b));
+    check(m::wrap(x, y), m::wrap(a, b));
+    check(m::clamp(x, 0.0F, y), m::clamp(a, 0.0, b));
+    check(m::lerp(x, y, x), m::lerp(a, b, a));
+    check(m::scalbn(x, 2), m::scalbn(a, 2));
+    check(m::ldexp(x, 2), m::ldexp(a, 2));
+    int i = 0, j = 0;
+    check(m::frexp(x, &i), m::frexp(a, &j));
+    CHECK(i == j);
+    auto [s, c] = m::sincos(x);
+    check(s, m::sin(a));
+    check(c, m::cos(a));
+}
