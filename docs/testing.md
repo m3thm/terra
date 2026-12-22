@@ -4,7 +4,7 @@ Run CMake and CTest with matching Debug and Release presets. Catch2 cases use mo
 
 Use REQUIRE_BITS_EQ for bit equality and ulp_distance for numerical spacing. Signed zeros compare equal only by spacing. A NaN or unequal infinity returns UINT64_MAX. Seed generated inputs explicitly. Record the failing index and input with for_all.
 
-Run python tools/check_determinism.py --test and python tools/check_determinism.py. Run the platform canary after changing compiler flags. The safe build must pass and intentionally unsafe probes must be detected. The Linux Clang ASan/UBSan preset covers memory and undefined behavior. ThreadSanitizer follows the thread pool in F8.
+Run python tools/check_determinism.py --test and python tools/check_determinism.py. Run the platform canary after changing compiler flags. The safe build must pass and intentionally unsafe probes must be detected. The Linux Clang ASan/UBSan preset covers memory and undefined behavior.
 
 ## Golden workflow
 
@@ -15,3 +15,11 @@ Run python -B tools/test_golden.py and python tools/golden.py check after a Rele
 ## Benchmarks
 
 Configure Release with TERRA_BUILD_BENCH=ON and run terra_bench with --benchmark_out=results.json --benchmark_out_format=json inside the build directory. Review nightly benchmark artifacts for trends. Performance thresholds are informational.
+
+## Parallel execution
+
+Run the core/parallel/ cases in both configurations with a per-case timeout. On Linux use the linux-clang-tsan configure, build and test presets and select `-R '^core/parallel/' --no-tests=error --timeout 300`. The dedicated parallel-tsan job requires all nine cases. A sanitizer startup error is an incomplete run.
+ASan and UBSan remain separate. For UBSan builds only, parallel.cpp supplies the RTTI required for virtual-pointer diagnostics in callers.
+
+Compare parallel.blocks across the eight normal artifacts and check the nightly file separately. The five worker counts must actually start, including 64. A worker-count failure indicates a resource or startup issue. Inspect that before comparing bytes.
+Use the bench_parallel filter with real-time medians. Divide the blocks row by 4096 to obtain time per block. Use the zero-worker scale row as the inline baseline.

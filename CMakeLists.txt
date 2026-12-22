@@ -40,7 +40,7 @@ endif()
 
 if(TERRA_BUILD_BENCH)
     find_package(benchmark CONFIG REQUIRED)
-    add_executable(terra_bench bench/hash_bench.cpp bench/algebra_bench.cpp)
+    add_executable(terra_bench bench/hash_bench.cpp bench/algebra_bench.cpp bench/parallel_bench.cpp)
     terra_settings(terra_bench)
     target_link_libraries(terra_bench PRIVATE Terra::core benchmark::benchmark_main)
 endif()

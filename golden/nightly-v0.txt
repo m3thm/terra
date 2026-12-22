@@ -19,6 +19,7 @@ math.pow  6cf556a269093a581b55e9c4c338df7b  # 10000000 inputs, math key 42
 math.sin  dd7c347b6a11cde4c5c041ddc27115bb  # 10000000 inputs, math key 42
 math.sqrt  26686f967975c67c82c4e86e24db5fd4  # 10000000 inputs, math key 42
 math.tan  7d6d5c375dc3f4306c664f1c88313920  # 10000000 inputs, math key 42
+parallel.blocks  e76755c224d0897a27acd1df75c956f8  # 4099 values, 4 grains, 5 worker counts, key 42
 rng.counter  fdc332226914227e09ca42b3325c7870  # 65536 indexed outputs
 rng.helpers  199076b19421b1ba519cdfa274a18c68  # 4096 mixed draws
 rng.splitmix64  9f925e5cfa393748f758152c361e71fb  # 65536 seed-zero outputs
