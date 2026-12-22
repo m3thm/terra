@@ -79,7 +79,9 @@ int main(int argc, char** argv) {
         return 2;
     }
     Lines lines;
-    for (const auto run : {terra::test::hash_sweep}) {
+    for (const auto run :
+         {terra::test::hash_sweep, terra::test::counter_sweep, terra::test::helpers_sweep,
+          terra::test::splitmix_sweep, terra::test::xoshiro_sweep}) {
         auto line = run();
         const auto pos = line.find("  ");
         if (line.empty() || pos == std::string::npos ||

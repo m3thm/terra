@@ -1,4 +1,5 @@
 #include "terra/core/hash.h"
+#include "terra/core/rng.h"
 #include <benchmark/benchmark.h>
 namespace {
 void bench_mix(benchmark::State& state) {
@@ -18,6 +19,23 @@ void bench_cell(benchmark::State& state) {
     }
 }
 
+void bench_counter(benchmark::State& state) {
+    const auto key = terra::derive_key(42, "terrain");
+    std::uint64_t i = 0;
+    for (auto _ : state) {
+        auto result = terra::rand_u64(key, i++);
+        benchmark::DoNotOptimize(result);
+    }
+}
+void bench_xoshiro(benchmark::State& state) {
+    terra::Xoshiro256ss rng(42);
+    for (auto _ : state) {
+        auto result = rng.next_u64();
+        benchmark::DoNotOptimize(result);
+    }
+}
+BENCHMARK(bench_counter);
+BENCHMARK(bench_xoshiro);
 BENCHMARK(bench_mix);
 BENCHMARK(bench_cell);
 } // namespace

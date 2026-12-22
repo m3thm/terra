@@ -1,7 +1,6 @@
 #pragma once
 #include "terra/core/bits.h"
-#include "terra/core/hash.h"
-#include <array>
+#include "terra/core/rng.h"
 #include <catch2/catch_test_macros.hpp>
 #include <concepts>
 #include <limits>
@@ -39,31 +38,7 @@ template <Real T> constexpr std::uint64_t ulp_distance(T a, T b) {
     return x > y ? x - y : y - x;
 }
 
-// F5 will supply the shared production implementation.
-class TestInputs {
-    std::array<std::uint64_t, 4> s_{};
-
-  public:
-    explicit TestInputs(std::uint64_t seed) {
-        for (auto& v : s_) {
-            seed += kGoldenGamma;
-            v = mix64(seed);
-        }
-    }
-
-    std::uint64_t operator()() {
-        auto& s = s_;
-        const auto result = rotl(s[1] * 5U, 7) * 9U;
-        const auto t = s[1] << 17;
-        s[2] ^= s[0];
-        s[3] ^= s[1];
-        s[1] ^= s[2];
-        s[0] ^= s[3];
-        s[2] ^= t;
-        s[3] = rotl(s[3], 45);
-        return result;
-    }
-};
+using TestInputs = ::terra::Xoshiro256ss;
 
 template <class Gen, class Property> void for_all(std::size_t count, Gen gen, Property property) {
     for (std::size_t i = 0; i < count; ++i) {

@@ -52,5 +52,10 @@ class GoldenRecorder {
         return name_ + "  " + to_hex(digest()) + "  # " + std::string(description) + "\n";
     }
 };
+
 std::string hash_sweep();
+std::string counter_sweep();
+std::string helpers_sweep();
+std::string splitmix_sweep();
+std::string xoshiro_sweep();
 } // namespace terra::test
