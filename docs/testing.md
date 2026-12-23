@@ -31,3 +31,11 @@ Check both against all eight artifacts. Compare exports from terra_config_export
 
 On Ubuntu with Clang, compiler-rt, Ninja and VCPKG_ROOT set, run `bash tools/run_fuzz.sh`. The nightly job spends 120 seconds per harness. Use FUZZ_SECONDS to adjust the duration. Reproduce a saved failure by passing its file as the only argument to the corresponding build/fuzz/terra_fuzz_config or build/fuzz/terra_fuzz_bytes binary.
 Add a regression test before accepting a fix. Benchmark bench_config_parse includes schema compilation, migration, validation, default expansion and serialization. Timing is informational.
+
+## C boundary and extended checks
+
+Run ctest --preset windows-msvc-release -R '^api/' and python tools/check_abi.py --package build/windows-msvc-release. Substitute the matching preset on other systems. A temporary installation builds clean clients using find_package. Use --static-only with --package for a shared-off build. The direct mode takes a library path and checks its complete defined export list.
+Keep new entry points synchronized with the public header, symbol list, status mapping tests, smoke calls, compatibility policy and module specification.
+
+Run bash tools/run_canary.sh or tools/run_canary.ps1 on the matching host. Terra nightly runs extended targets, repeat stress, canaries, clang-tidy, core coverage, fuzzing, extended math and benchmarks. Inspect the diagnostics artifact. Core line coverage has an informational 90% target. Use the diagnostics job's
+commands to reproduce checks locally. Review raw allocation and ownership manually as well as in clang-tidy. Follow [the contract](determinism.md).

@@ -65,3 +65,112 @@ jobs:
           name: fuzz-failures
           path: build/fuzz/failures/
           if-no-files-found: ignore
+
+  extended:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - { os: windows-11-arm, family: windows-msvc, arch: ARM64 }
+          - { os: macos-15-intel, family: macos-clang, arch: X64 }
+        config: [debug, release]
+    runs-on: ${{ matrix.platform.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      PRESET: ${{ matrix.platform.family }}-${{ matrix.config }}
+      VCPKG_ROOT: ${{ github.workspace }}/build/vcpkg
+      VCPKG_DISABLE_METRICS: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: microsoft/vcpkg
+          ref: ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0
+          path: build/vcpkg
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: amd64_arm64
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./build/vcpkg/bootstrap-vcpkg.bat -disableMetrics
+      - if: runner.os == 'macOS'
+        run: |
+          command -v ninja || brew install ninja
+          ./build/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+      - run: |
+          set -euo pipefail
+          flags=()
+          suffix=""
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            flags+=(-DVCPKG_TARGET_TRIPLET=arm64-windows -DVCPKG_HOST_TRIPLET=x64-windows)
+            suffix=.exe
+          fi
+          cmake --preset "$PRESET" -DTERRA_WARNINGS_AS_ERRORS=ON \
+            -DTERRA_EXPECT_ARCH=${{ matrix.platform.arch }} "${flags[@]}"
+          cmake --build --preset "$PRESET"
+          ctest --preset "$PRESET" --output-on-failure --no-tests=error
+          python tools/check_abi.py --package "build/$PRESET"
+          exe="build/$PRESET/terra_golden$suffix"
+          python tools/golden.py check --exe "$exe"
+          "$exe" --print > build/golden.txt
+          python -c "from pathlib import Path as P; import sys; sys.exit(P('build/golden.txt').read_bytes()!=b''.join(p.read_bytes() for p in sorted(P('golden/generator-v0').glob('*.txt'))))"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extended-${{ matrix.platform.os }}-${{ matrix.config }}
+          path: build/golden.txt
+          if-no-files-found: error
+
+  diagnostics:
+    runs-on: ubuntu-24.04
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/build/vcpkg
+      VCPKG_DISABLE_METRICS: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: microsoft/vcpkg
+          ref: ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0
+          path: build/vcpkg
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang-tidy-18 gcovr
+          ./build/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+          CXX=g++ bash tools/run_canary.sh
+          CXX=clang++ bash tools/run_canary.sh
+          cmake --preset linux-gcc-debug -B build/coverage -DCMAKE_CXX_FLAGS=--coverage \
+            -DCMAKE_EXE_LINKER_FLAGS=--coverage -DCMAKE_SHARED_LINKER_FLAGS=--coverage
+          cmake --build build/coverage
+          ctest --test-dir build/coverage --output-on-failure --no-tests=error
+          gcovr -r . -f 'src/core/' --txt build/core-coverage.txt build/coverage
+          cat build/core-coverage.txt
+          cmake --preset linux-clang-debug -B build/tidy
+          cmake --build build/tidy --target terra_api
+          git ls-files 'src/*.cpp' ':!src/core/src/detmath/**' |
+            xargs -n 1 clang-tidy-18 -p build/tidy > build/tidy.txt
+          cat build/tidy.txt
+          cmake --preset linux-gcc-release -B build/stress -DTERRA_WARNINGS_AS_ERRORS=ON
+          cmake --build build/stress --target terra_tests
+          ctest --test-dir build/stress -R '^core/parallel/' --repeat until-fail:20 \
+            --timeout 300 --no-tests=error --output-on-failure
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: core-diagnostics
+          path: |
+            build/core-coverage.txt
+            build/tidy.txt
+          if-no-files-found: warn

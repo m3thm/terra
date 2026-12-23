@@ -32,3 +32,44 @@ Reference only. AMD EPYC 9V74 virtualized Linux, GCC 14.2 Release, Google Benchm
 | log | 7.76 | 25 |
 | pow | 19.5 | 60 |
 | sqrt | 3.90 | hardware path |
+
+## Additional M0 measurements
+
+Linux x64 AMD EPYC 9V74 VM, GCC 14.2 Release, Google Benchmark 1.9.1,
+median CPU ns across three 0.03 s minimum runs. Includes benchmark barriers.
+Virtual CPU scheduling and load affect these values. Treat them as observations.
+
+| Operation | CPU ns |
+| --- | ---: |
+| tan | 7.44 |
+| asin | 9.34 |
+| acos | 9.10 |
+| exp2 | 4.91 |
+| log2 | 9.14 |
+| cbrt | 11.0 |
+| atan2 | 9.31 |
+| hypot | 8.25 |
+| abs | 3.45 |
+| floor | 4.02 |
+| ceil | 4.04 |
+| trunc | 3.98 |
+| copysign | 3.49 |
+| scalbn | 5.96 |
+| ldexp | 5.51 |
+| frexp | 7.78 |
+| min | 4.11 |
+| max | 4.40 |
+| clamp | 4.58 |
+| lerp | 4.28 |
+| smoothstep | 4.28 |
+| smootherstep | 3.97 |
+| fract | 4.26 |
+| wrap | 4.91 |
+| deg_to_rad | 3.98 |
+| rad_to_deg | 3.55 |
+| sincos | 8.47 |
+| two_sum | 4.17 |
+| two_prod | 15.3 |
+| dd_add | 7.09 |
+| dd_mul | 17.4 |
+| dd_to_double | 4.38 |

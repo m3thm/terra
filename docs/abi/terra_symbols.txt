@@ -1,0 +1,7 @@
+terra_abi_version
+terra_generator_version
+terra_selftest
+terra_set_allocator
+terra_set_log_callback
+terra_status_string
+terra_version_string

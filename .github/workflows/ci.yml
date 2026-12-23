@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: python3 -m venv build/format && build/format/bin/pip install clang-format==18.1.8 && build/format/bin/clang-format --dry-run --Werror $(git ls-files '*.cpp' '*.h' ':!third_party/**')
+      - run: python3 -m venv build/format && build/format/bin/pip install clang-format==18.1.8 && build/format/bin/clang-format --dry-run --Werror $(git ls-files '*.cpp' '*.h' '*.c' ':!third_party/**')
 
   build-test:
     strategy:
@@ -85,6 +85,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: Verify installed C interface and export list
+        run: python tools/check_abi.py --package "build/$PRESET"
       - name: Check determinism rules
         run: |
           python tools/check_determinism.py --test
