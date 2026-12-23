@@ -48,7 +48,7 @@ Formatting is set by `.clang-format`: 4-space indent, 100-column limit, attached
 The generator version identifies the exact behavior of everything that determines generated output: hash functions, RNG algorithms, math functions, noise, planner, refiner, volume generator.
 
 - `kGeneratorVersion` is a constant in `generator_version.h`.
-- Any change that alters generated output must bump it and add an entry to `docs/generator-changelog.md`.
+- After the first public generator release, any change that alters generated output must bump the generator version and add an entry to `docs/generator-changelog.md`. Before release, intentional changes under v0 require a reviewed golden diff and a changelog entry.
 - Golden hashes live in `golden/generator-v<N>/`. Old versions remain testable for as long as supported.
 - Before release, v0 changes still need an explained diff and changelog entry under ADR 0011. The first public generator release starts at 1.
 

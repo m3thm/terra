@@ -1,6 +1,6 @@
 # ADR-0005 · Deterministic scalar math
 
-Status — Proposed for review.
+Status — Accepted
 
 Context — Tiny differences in library functions can change procedural decisions, including samples from Box–Muller.
 

@@ -1,6 +1,6 @@
 # ADR-0006 · Hash and random stream definitions
 
-Status — Proposed for review. Hashing implemented in F3, integer random streams in F5 and deterministic normal pairs in F6.
+Status — Accepted
 
 Context — Stable coordinates, stream labels and canonical byte fingerprints must reproduce across supported targets.
 
@@ -8,4 +8,4 @@ Decision — Use the SplitMix64 finalizer, ordered cell absorption and FNV-1a fo
 
 Consequences — The source bytes, coordinate order, label encoding and algorithm constants affect output. Review changes against the generator-version policy. These functions are for procedural sampling and regression checks only.
 
-F5 decision — Seed xoshiro256** from SplitMix64. Address independent samples by key and counter. Combine the mixed parent, FNV-mixed label and index in order. Use the high half for 32-bit draws, multiply-and-reject for finite bounds and 64-bit draws for Fisher–Yates. Keep domain labels and sample indices stable across schedules.
+F5 decision — Seed xoshiro256** from SplitMix64. Address independent samples by key and counter. Combine the mixed parent, FNV-mixed label and index in order. Use the high half for 32-bit draws, multiply-and-reject for finite bounds and 64-bit draws for Fisher–Yates. Keep domain labels and sample indices stable across schedules. Normal pairs use Box–Muller with deterministic sqrt, log, sin and cos.

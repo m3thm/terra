@@ -1,6 +1,6 @@
 # ADR-0007 · Threading and deterministic reductions
 
-**Status** — Proposed for F8 review.
+Status — Accepted
 
 **Context** — The host controls available threads and FP state. Scheduling changes completion
 order, and changing floating-point addition order can change a generated world.

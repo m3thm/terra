@@ -1,6 +1,6 @@
 # ADR-0011 · Generator versions and reference outputs
 
-Status — Proposed for F4 review.
+Status — Accepted
 
 Context — A change can produce the same new bytes on every platform and still invalidate saved worlds.
 

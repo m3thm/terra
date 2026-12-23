@@ -19,7 +19,8 @@ Configure Release with TERRA_BUILD_BENCH=ON and run terra_bench with --benchmark
 ## Parallel execution
 
 Run the core/parallel/ cases in both configurations with a per-case timeout. On Linux use the linux-clang-tsan configure, build and test presets and select `-R '^core/parallel/' --no-tests=error --timeout 300`. The dedicated parallel-tsan job requires all nine cases. A sanitizer startup error is an incomplete run.
-ASan and UBSan remain separate. For UBSan builds only, parallel.cpp supplies the RTTI required for virtual-pointer diagnostics in callers.
+
+The linux-clang-asan-ubsan preset runs AddressSanitizer and UndefinedBehaviorSanitizer together. Run ThreadSanitizer separately using linux-clang-tsan. For UBSan builds only, parallel.cpp and config.cpp provide the RTTI metadata required for virtual-pointer diagnostics in callers. Ordinary library builds retain the RTTI-off policy.
 
 Compare parallel.blocks across the eight normal artifacts and check the nightly file separately. The five worker counts must actually start, including 64. A worker-count failure indicates a resource or startup issue. Inspect that before comparing bytes.
 Use the bench_parallel filter with real-time medians. Divide the blocks row by 4096 to obtain time per block. Use the zero-worker scale row as the inline baseline.
