@@ -8,20 +8,20 @@ endif()
 terra_add_module(core src/version.cpp src/fp_env.cpp src/log.cpp src/memory.cpp src/hash.cpp)
 
 find_package(Threads REQUIRED)
-target_sources(terra_core PRIVATE src/parallel.cpp)
-target_link_libraries(terra_core PUBLIC Threads::Threads)
+target_sources(terra_core_obj PRIVATE src/parallel.cpp)
+target_link_libraries(terra_core_obj PUBLIC Threads::Threads)
 # UBSan vptr checks in callers need type information from the executor definitions.
 if(NOT MSVC AND TERRA_SANITIZE MATCHES "undefined")
     set_property(SOURCE src/parallel.cpp APPEND PROPERTY COMPILE_OPTIONS -frtti)
 endif()
 
-target_include_directories(terra_core PUBLIC "${PROJECT_BINARY_DIR}/generated")
-target_include_directories(terra_core SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/xxhash")
+target_include_directories(terra_core_obj PUBLIC "${PROJECT_BINARY_DIR}/generated")
+target_include_directories(terra_core_obj SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/xxhash")
 
 if(TERRA_ENABLE_PROFILING)
     find_package(Tracy CONFIG REQUIRED)
-    target_compile_definitions(terra_core PUBLIC TERRA_ENABLE_PROFILING=1)
-    target_link_libraries(terra_core PUBLIC Tracy::TracyClient)
+    target_compile_definitions(terra_core_obj PUBLIC TERRA_ENABLE_PROFILING=1)
+    target_link_libraries(terra_core_obj PUBLIC Tracy::TracyClient)
 endif()
 
 set(math_ports
@@ -32,7 +32,7 @@ set(math_ports
     src/detmath/kernel_sin.cpp src/detmath/kernel_cos.cpp src/detmath/kernel_tan.cpp
     src/detmath/kernel_rem_pio2.cpp src/detmath/kernel_rem_pio2_large.cpp
 )
-target_sources(terra_core PRIVATE ${math_ports})
+target_sources(terra_core_obj PRIVATE ${math_ports})
 # Upstream C conversions are isolated to the imported translation units.
 if(MSVC)
     set_source_files_properties(${math_ports} PROPERTIES COMPILE_OPTIONS

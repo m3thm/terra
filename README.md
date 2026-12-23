@@ -1,15 +1,20 @@
 # Terra
 
-Terra is a C++20 library for deterministic procedural worlds. This first Foundation step builds a static core library and checks its version metadata.
+Terra is an engine-independent C++20 library for deterministic procedural worlds.
+M0 supplies the foundation and a C99 startup interface. Terrain generation is future work.
+See [build prerequisites](docs/building.md) first. From the root with VCPKG_ROOT
+set, run these five commands on Linux. Replace linux-gcc-release with
+windows-msvc-release or macos-clang-release on other hosts.
 
-**Start with [the build guide](docs/building.md).** It covers Windows, Linux, macOS and verification.
+```sh
+cmake --preset linux-gcc-release
+cmake --build --preset linux-gcc-release
+ctest --preset linux-gcc-release --output-on-failure
+python tools/check_abi.py --package build/linux-gcc-release
+cmake --install build/linux-gcc-release --prefix build/sdk
+```
 
-- `CMakePresets.json` defines matching configure, build and test commands.
-- `cmake/` contains build helpers and the generated header template.
-- `src/core/` owns the internal library. Only tests use Catch2.
-- `tests/core/version_test.cpp` checks that the linked library agrees with its generated header.
-- `.github/workflows/ci.yml` runs formatting and eight build/test combinations.
-
-The version string identifies the library. Generator versioning starts in F2. Terrain generation and the public C API are outside F0.
-
-Licensed under [Apache-2.0](LICENSE).
+Read the [architecture](docs/architecture.md), [C interface](docs/specs/api.md),
+[testing guide](docs/testing.md), [conventions](docs/conventions.md),
+[determinism rules](docs/determinism.md) and [contribution guide](CONTRIBUTING.md).
+See [M0 verification](docs/m0.md), [Apache-2.0](LICENSE) and [notices](THIRD_PARTY_NOTICES.md).

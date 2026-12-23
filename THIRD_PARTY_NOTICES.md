@@ -24,3 +24,9 @@ Keep the original file notices and distribute the [full upstream copyright and l
 Copyright 2013–2025 Niels Lohmann. MIT. Used privately in terra_config.
 Include the full installed notice from `share/nlohmann-json/copyright`
 with distributions. See [upstream license](https://github.com/nlohmann/json/blob/v3.12.0/LICENSE.MIT).
+
+## Development dependencies
+
+Catch2 v3.8.1 uses the Boost Software License 1.0. See https://github.com/catchorg/Catch2/blob/v3.8.1/LICENSE.txt.
+Tracy is optional and uses the BSD 3-Clause license. Retain the notice from the installed package when distributing profiling builds.
+See https://github.com/wolfpld/tracy/blob/master/LICENSE.

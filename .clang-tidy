@@ -1,2 +1,2 @@
 Checks: '-*,bugprone-*,performance-*,modernize-use-nullptr,readability-braces-around-statements,cppcoreguidelines-owning-memory'
-HeaderFilterRegex: '.*terra/core/.*'
+HeaderFilterRegex: '.*terra/(core|config|api)/.*|.*/include/terra/.*'

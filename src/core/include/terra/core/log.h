@@ -2,6 +2,8 @@
 namespace terra {
 enum class LogLevel { Trace, Debug, Info, Warn, Error };
 using LogCallback = void (*)(LogLevel, const char*, const char*, void*);
+using IntegerLogCallback = void (*)(int, const char*, const char*, void*);
+void set_integer_log_callback(IntegerLogCallback fn, void* user) noexcept;
 void set_log_callback(LogCallback fn, void* user = nullptr,
                       LogLevel minimum = LogLevel::Trace) noexcept;
 #if defined(__GNUC__) || defined(__clang__)
