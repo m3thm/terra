@@ -15,6 +15,5 @@ cmake --install build/linux-gcc-release --prefix build/sdk
 ```
 
 Read the [architecture](docs/architecture.md), [C interface](docs/specs/api.md),
-[testing guide](docs/testing.md), [conventions](docs/conventions.md),
-[determinism rules](docs/determinism.md) and [contribution guide](CONTRIBUTING.md).
+[testing guide](docs/testing.md), [conventions](docs/conventions.md), and [determinism rules](docs/determinism.md)
 See [M0 verification](docs/m0.md), [Apache-2.0](LICENSE) and [notices](THIRD_PARTY_NOTICES.md).

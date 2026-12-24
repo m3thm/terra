@@ -227,7 +227,7 @@ double det_pow(double x, double y)
 			if (ix >> 63 && checkint(iy) == 1)
 				x2 = -x2;
 
-			return iy >> 63 ? std::copysign(x2 == 0 ? inf : 0.0,x2) : x2;
+			return iy >> 63 ? 1.0 / x2 : x2;
 		}
 
 		if (ix >> 63) {

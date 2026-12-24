@@ -170,3 +170,22 @@ TEST_CASE("core/math/float_wrappers", "[math]") {
     check(s, m::sin(a));
     check(c, m::cos(a));
 }
+
+TEST_CASE("math/pow/special_values", "[unit][math]") {
+    namespace m = terra::math;
+    const double inf = std::numeric_limits<double>::infinity();
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+
+    // NaN base: NaN for any y except 0, whatever the sign of y.
+    for (double y : {-1e300, -2.0, -1.0, -0.5, 0.5, 1.0, 2.0, 1e300})
+        CHECK(std::isnan(m::pow(nan, y)));
+    CHECK(m::pow(nan, 0.0) == 1.0);
+    CHECK(m::pow(1.0, nan) == 1.0);
+
+    CHECK(m::pow(0.0, -1.0) == inf);
+    CHECK(m::pow(-0.0, -1.0) == -inf); 
+    CHECK(m::pow(-0.0, -2.0) == inf);
+
+    CHECK(m::pow(inf, -1.0) == 0.0);
+    CHECK(std::signbit(m::pow(-inf, -1.0)));
+}
