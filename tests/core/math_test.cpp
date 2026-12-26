@@ -183,7 +183,7 @@ TEST_CASE("math/pow/special_values", "[unit][math]") {
     CHECK(m::pow(1.0, nan) == 1.0);
 
     CHECK(m::pow(0.0, -1.0) == inf);
-    CHECK(m::pow(-0.0, -1.0) == -inf); 
+    CHECK(m::pow(-0.0, -1.0) == -inf);
     CHECK(m::pow(-0.0, -2.0) == inf);
 
     CHECK(m::pow(inf, -1.0) == 0.0);

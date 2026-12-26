@@ -108,14 +108,13 @@ jobs:
           ./build/vcpkg/bootstrap-vcpkg.sh -disableMetrics
       - run: |
           set -euo pipefail
-          flags=()
+          flags=(-DTERRA_WARNINGS_AS_ERRORS=ON -DTERRA_EXPECT_ARCH=${{ matrix.platform.arch }})
           suffix=""
           if [[ "$RUNNER_OS" == Windows ]]; then
             flags+=(-DVCPKG_TARGET_TRIPLET=arm64-windows -DVCPKG_HOST_TRIPLET=x64-windows)
             suffix=.exe
           fi
-          cmake --preset "$PRESET" -DTERRA_WARNINGS_AS_ERRORS=ON \
-            -DTERRA_EXPECT_ARCH=${{ matrix.platform.arch }} "${flags[@]}"
+          cmake --preset "$PRESET" "${flags[@]}"
           cmake --build --preset "$PRESET"
           ctest --preset "$PRESET" --output-on-failure --no-tests=error
           python tools/check_abi.py --package "build/$PRESET"
