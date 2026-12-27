@@ -10,8 +10,9 @@
 namespace terra::noise {
 namespace {
 
-constexpr double kCoordLimit = 0x1p50;
-constexpr std::int64_t kPeriodLimit = std::int64_t{1} << 40;
+// Limits are referenced only by TERRA_ASSERT, which is compiled out in Release.
+[[maybe_unused]] constexpr double kCoordLimit = 0x1p50;
+[[maybe_unused]] constexpr std::int64_t kPeriodLimit = std::int64_t{1} << 40;
 constexpr double kScale2 = 0x1.52cf664144e19p-1;
 
 // Exact small integer gradients in the order selected by hash >> 61.
