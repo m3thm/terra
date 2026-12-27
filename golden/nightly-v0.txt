@@ -21,9 +21,11 @@ math.pow  6cf556a269093a581b55e9c4c338df7b  # 10000000 inputs, math key 42
 math.sin  dd7c347b6a11cde4c5c041ddc27115bb  # 10000000 inputs, math key 42
 math.sqrt  26686f967975c67c82c4e86e24db5fd4  # 10000000 inputs, math key 42
 math.tan  7d6d5c375dc3f4306c664f1c88313920  # 10000000 inputs, math key 42
+noise.fbm  b228932f7dfaf7aae2f3a435515604cb  # 4096 samples: 16 boundary cases and 4080 seeded draws; lambda 64 m, 6 octaves, gain 0.5, cutoffs 0/24/64 m cycle
 noise.gradient2  1fba48aedb8c71753880a136cd6bd52b  # 4096 samples: 16 boundary cases and 4080 seeded draws
 noise.gradient3  527efab5314def1152c3eec23a6e6c46  # 4096 samples: 16 boundary cases and 4080 seeded draws
 noise.periodic2  b9ea740f84981c0f5d443d5a71bad3f6  # 4096 samples, 10 period patterns, key 42
+noise.ridged  1d7cb61e85e2053e5cae9cee5b68ba08  # 4096 samples: 16 boundary cases and 4080 seeded draws; lambda 64 m, 6 octaves, gain 0.5, cutoffs 0/24/64 m cycle
 parallel.blocks  e76755c224d0897a27acd1df75c956f8  # 4099 values, 4 grains, 5 worker counts, key 42
 rng.counter  fdc332226914227e09ca42b3325c7870  # 65536 indexed outputs
 rng.helpers  199076b19421b1ba519cdfa274a18c68  # 4096 mixed draws

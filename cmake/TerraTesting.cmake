@@ -34,6 +34,7 @@ add_executable(terra_tests
     tests/config/config_test.cpp
     tests/noise/gradient2_test.cpp
     tests/noise/gradient3_test.cpp
+    tests/noise/fractal3_test.cpp
 )
 
 terra_settings(terra_tests)
@@ -51,11 +52,13 @@ catch_discover_tests(terra_tests PROPERTIES LABELS unit)
 # A fresh process per case keeps global allocator installation isolated.
 add_executable(terra_memory_probe tests/core/memory_probe.cpp)
 terra_settings(terra_memory_probe)
-target_link_libraries(terra_memory_probe PRIVATE Terra::core)
+target_link_libraries(terra_memory_probe PRIVATE Terra::core Terra::noise)
 foreach(mode IN ITEMS custom overflow oom assertion)
     add_test(NAME core/memory/${mode} COMMAND terra_memory_probe ${mode})
     set_tests_properties(core/memory/${mode} PROPERTIES LABELS unit)
 endforeach()
+add_test(NAME noise/fractal/no_alloc COMMAND terra_memory_probe noise)
+set_tests_properties(noise/fractal/no_alloc PROPERTIES LABELS unit)
 
 add_executable(terra_config_export tools/config_export.cpp)
 terra_settings(terra_config_export)

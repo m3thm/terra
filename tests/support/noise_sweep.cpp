@@ -1,6 +1,7 @@
 #include "golden.h"
 #include "terra/core/fp_env.h"
 #include "terra/core/rng.h"
+#include "terra/noise/fractal.h"
 #include "terra/noise/gradient.h"
 #include <array>
 #include <cstddef>
@@ -155,6 +156,27 @@ std::vector<std::string> noise_sweeps() {
             record_sample(g, positions[i], noise::gradient2(key, positions[i], period));
         }
         lines.push_back(g.finish("4096 samples, 10 period patterns, key 42"));
+    }
+
+    {
+        constexpr noise::FractalParams params{64.0, 6, 0.5};
+        constexpr std::array<double, 3> cutoffs = {0.0, 24.0, 64.0};
+        GoldenRecorder fbm("noise.fbm");
+        GoldenRecorder ridged("noise.ridged");
+        fbm.add_u64(key);
+        ridged.add_u64(key);
+        for (std::size_t i = 0; i < positions3.size(); ++i) {
+            const double cutoff = cutoffs[i % cutoffs.size()];
+            fbm.add_f64(cutoff);
+            record_sample(fbm, positions3[i], noise::fbm3(key, params, positions3[i], cutoff));
+            ridged.add_f64(cutoff);
+            record_sample(ridged, positions3[i],
+                          noise::ridged3(key, params, positions3[i], cutoff));
+        }
+        lines.push_back(fbm.finish("4096 samples: 16 boundary cases and 4080 seeded draws; "
+                                   "lambda 64 m, 6 octaves, gain 0.5, cutoffs 0/24/64 m cycle"));
+        lines.push_back(ridged.finish("4096 samples: 16 boundary cases and 4080 seeded draws; "
+                                      "lambda 64 m, 6 octaves, gain 0.5, cutoffs 0/24/64 m cycle"));
     }
 
     return lines;

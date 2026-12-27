@@ -1,5 +1,8 @@
 #include "terra/core/assert.h"
 #include "terra/core/bytes.h"
+#include "terra/core/fp_env.h"
+#include "terra/noise/fractal.h"
+#include <cmath>
 #include <csignal>
 #include <cstdlib>
 #include <string_view>
@@ -49,6 +52,28 @@ int main(int argc, char** argv) {
                 return 4;
         }
         return counts.allocs >= 3 && counts.allocs == counts.frees && counts.bytes == 0 ? 0 : 5;
+    }
+    if (mode == "noise") {
+        static Counts counts;
+        const Allocator host{counted, released, &counts};
+        if (!set_allocator(host))
+            return 10;
+        const FpEnvGuard guard;
+        constexpr noise::FractalParams params{1024.0, 8, 0.5};
+        const auto checked = noise::validate(params);
+        if (!checked.has_value())
+            return 11;
+        const auto prepared = noise::prepare3(42, params, 0.0, 2048.0);
+        if (!prepared.has_value())
+            return 12;
+        const auto fbm = prepared.value().fbm({12.5, -3.25, 7.75});
+        const auto ridged = prepared.value().ridged({12.5, -3.25, 7.75});
+        if (!std::isfinite(fbm.value) || !std::isfinite(fbm.grad.x) || !std::isfinite(fbm.grad.y) ||
+            !std::isfinite(fbm.grad.z) || !std::isfinite(ridged.value) ||
+            !std::isfinite(ridged.grad.x) || !std::isfinite(ridged.grad.y) ||
+            !std::isfinite(ridged.grad.z))
+            return 13;
+        return counts.allocs == 0 && counts.frees == 0 && counts.bytes == 0 ? 0 : 14;
     }
 #ifdef NDEBUG
     if (mode == "assertion") {

@@ -2,8 +2,9 @@
 
 Internal C++20 API in `terra::noise`. Include `terra/noise/gradient.h` under the module include
 directory. Noise and topology are independent modules; neither depends on the other. Nothing in
-noise is exported through the M0 C API. This document specifies the 2D and 3D gradient bases;
-fractals, warping and flat-map periodic evaluation are added by later M1 batches.
+noise is exported through the M0 C API. This document specifies the 2D and 3D gradient bases and
+prepared 3D fBm and ridged fractals; 3D warping, 2D prepared/periodic fractals and flat-map
+periodic evaluation are added by later M1 batches.
 
 ## Gradient API
 
@@ -150,6 +151,144 @@ only when the translated input and wrapped coordinates are exactly representable
 translations that already round to different binary64 positions are not promised. 3D gradient
 noise is non-toroidal and has no period parameter.
 
+### Prepared 3D fBm and ridged fractals
+
+Include `terra/noise/fractal.h`. The 3D fractal API is:
+
+```cpp
+inline constexpr int kMaxOctaves = 24;
+inline constexpr double kRidgedMean3 = 0x1.49374bc6a7efap-1;
+
+struct FractalParams {
+    double wavelength_m; // longest octave wavelength, in metres
+    std::int32_t octaves; // [1, 24]
+    double gain;          // (0, 1]
+};
+
+Result<void> validate(const FractalParams& params) noexcept;
+
+class PreparedFractal3 {
+  public:
+    // Caller must hold an FpEnvGuard. Each coordinate must be finite and within
+    // the max_abs_position_m declared to prepare3(). Invalid positions abort.
+    Sample3 fbm(math::Vec3d pos_m) const noexcept;
+    Sample3 ridged(math::Vec3d pos_m) const noexcept;
+    double fbm_grad_bound_per_m() const noexcept;
+    double ridged_grad_bound_per_m() const noexcept;
+};
+
+Result<PreparedFractal3> prepare3(std::uint64_t key, const FractalParams& params,
+                                  double min_wavelength_m,
+                                  double max_abs_position_m) noexcept;
+
+// Trusted convenience wrappers. Caller must hold an FpEnvGuard. Invalid
+// parameters, cutoffs or positions abort in Release as well as Debug.
+Sample3 fbm3(std::uint64_t key, const FractalParams& params, math::Vec3d pos_m,
+             double min_wavelength_m) noexcept;
+Sample3 ridged3(std::uint64_t key, const FractalParams& params, math::Vec3d pos_m,
+                double min_wavelength_m) noexcept;
+```
+
+`PreparedFractal3` owns 24 fixed octave records inline: derived key, offsets, wavelength, amplitude
+and band weight. Fields are private and construction is only through `prepare3`; the object is
+trivially copyable, does not allocate on the heap and has no dependency on topology. `prepare3`
+is intended to run once per batch; batch callers keep the prepared result and call `fbm` or
+`ridged` per sample. The free functions are trusted wrappers that prepare for the supplied
+position and are not the hot-loop interface. All entry points require the caller to hold one
+`FpEnvGuard` for the batch.
+
+### Validation and bounds
+
+`validate` checks that `wavelength_m` is finite and positive, `octaves` is in `[1, 24]`, and
+`gain` is finite and in `(0, 1]`. It computes total amplitude `A` in ascending octave order and
+walks every configured octave using only repeated multiplication: wavelength by `0.5` and
+amplitude by `gain`. Every configured wavelength must remain finite and positive with a finite
+positive reciprocal. The conservative unweighted gradient bound must be finite for fBm and,
+after multiplication by 4, for ridged. Validation covers every configured octave regardless of
+band fade, so changing a cutoff cannot turn an invalid parameter set into a valid one.
+
+`prepare3` additionally requires finite non-negative `min_wavelength_m` and
+`max_abs_position_m`, checks the band-weighted gradient bound for finiteness, and requires
+
+```text
+max_abs_position_m / smallest_configured_wavelength <= 2^50 - 2
+```
+
+where the smallest configured wavelength is the last octave's wavelength even if the cutoff
+removes that octave. The margin keeps `pos / lambda + offset` inside the gradient input range.
+All invalid arguments, cutoffs, position bounds or overflowing bounds return an `Error` with
+code `ErrorCode::InvalidArgument` and a non-empty message. The trusted `fbm3` and `ridged3`
+wrappers compute `max_abs_position_m` from the three coordinate magnitudes, call `prepare3`, and
+abort explicitly if preparation fails. The prepared `fbm` and `ridged` methods check on every
+entry that each coordinate is finite and has magnitude at most the declared bound, aborting on
+violation in both Debug and Release. A successful prepared call returns finite values under the
+documented input contract.
+
+Let `a` be octave amplitude, `w` its band weight, `lambda` its wavelength and `A` total
+amplitude. The gradient bounds are conservative:
+
+```text
+fbm_bound_per_m    = (1 / A) * sum over octaves of a * w * kMaxGrad3 / lambda
+ridged_bound_per_m = 4 * fbm_bound_per_m
+```
+
+The factor 4 for ridged is conservative (the usual bound for `1 - |n|` squared is 2). Inactive
+octaves contribute zero weight. Both bounds are exposed by the prepared accessors and are
+monotone non-increasing as the cutoff rises. Value output is in `[-1, 1]` for fBm and `[0, 1]`
+for ridged up to arithmetic rounding; output is never clamped.
+
+### Evaluation order
+
+`A` is summed once in ascending octave order: start with `total = 0`, `a = 1`, then for each
+configured octave add `a` to `total` and multiply `a` by `gain`. For octave index `o` (zero
+based), the octave key is `derive_key(key, "octave", static_cast<std::uint64_t>(o))`. Its offsets
+on axes `x`, `y`, `z` are `u64_to_unit_f64(rand_u64(octave_key, 0))`, `rand_u64(octave_key, 1)`
+and `rand_u64(octave_key, 2)` in that order. Wavelength and amplitude start at `wavelength_m`
+and `1.0` and are updated for the next octave by `wavelength *= 0.5` and `amplitude *= gain`.
+
+With `min_wavelength_m == 0` the weight is `1`. Otherwise, avoiding overflow while preserving
+the monotone clamp `clamp(lambda / min_wavelength_m - 1, 0, 1)`:
+
+```text
+if lambda <= min_wavelength_m: w = 0
+else:
+    ratio = lambda / min_wavelength_m
+    w = (ratio >= 2) ? 1 : ratio - 1
+```
+
+For each active octave (`w > 0`), the noise coordinate is constructed exactly as
+`q = pos / lambda + offset` and evaluated with `n = gradient3(octave_key, q)`. The fBm update is:
+
+```text
+c = a * w
+value += c * n.value
+grad  += (c / lambda) * n.grad
+```
+
+Inactive fBm octaves contribute nothing, so the loop may stop at the first zero weight. For
+ridged, let `q = 1 - |n.value|` and `sign = 1` if `n.value > 0`, `-1` if `n.value < 0`, and `0`
+when `n.value` is exactly zero. The exact-zero sign convention gives a symmetric zero derivative
+at the cusp. The ridged update is:
+
+```text
+value += a * (w * (q * q) + (1 - w) * kRidgedMean3)
+grad  += (a * w * (-2 * q * sign) / lambda) * n.grad
+```
+
+An inactive ridged octave adds `a * kRidgedMean3` to the value and nothing to the gradient; its
+mean contribution is retained in the total `A` normalization. After all octaves:
+
+```text
+value /= total
+grad.x /= total
+grad.y /= total
+grad.z /= total
+```
+
+Each component is divided separately, after the octave loop. The gradient is returned per
+physical metre because the octave derivative is divided by that octave's wavelength in metres.
+No octave setup substitutes multiplication by a reciprocal for division in the evaluation path.
+
 ## Determinism and tests
 
 The implementation uses only integer hashing, binary64 arithmetic in the specified order,
@@ -166,33 +305,50 @@ sample. Generator version remains `0`; no M0 golden line or C ABI symbol changes
   periodic translations;
 - a 1,000,000-sample seeded property corpus containing axis, diagonal and repeated quarter-fraction
   patterns, finite outputs, range tolerance and the conservative gradient bound;
-- central differences with `h = 1e-5` for ordinary coordinates (`|p| <= 16`), with an explicit
-  check that every perturbation is representable and distinct, and adaptive ULP-scaled steps for
-  intermediate magnitudes; the `2^50` case checks exact representable fractional positions and
-  four direct known-answer bit patterns rather than demanding `1e-6` derivative accuracy from a
-  `0.25` spacing.
-
-`tests/noise/gradient3_test.cpp` checks:
-
-- all three Appendix A.1 3D value and gradient bit patterns;
-- exact zero at lattice points, positive and negative lattice-boundary continuity and one-sided
-  derivatives on each axis, including the `2^50` coordinate limit;
-- a 1,000,000-sample seeded property corpus containing face, edge, diagonal and repeated
-  quarter-fraction patterns, finite outputs, range tolerance and the conservative gradient bound;
-- the 16-entry table selection distribution over 1,000,000 fixed cells, including the sampled
-  nonzero-axis rates and near-zero component means that disclose the table's axis bias;
 - central differences with `h = 1e-5` for ordinary coordinates (`|p| <= 16`) on all three axes,
   adaptive ULP-scaled steps for six intermediate points, and exact representable `2^50` positions
   with four direct known-answer bit patterns; every perturbation is checked to be representable
   and distinct.
 
-Normal golden entries `noise.gradient2`, `noise.gradient3` and `noise.periodic2` record 4,096
-samples each through `GoldenRecorder`, including inputs, period where applicable, value and all
-gradient components. Each corpus has 16 explicit boundary cases followed by 4,080 positions drawn
-from Xoshiro256**; `noise.gradient2` and `noise.periodic2` use seed `0x6732616469656e74`, while
-`noise.gradient3` uses seed `0x6733616469656e74`, all in cells `[-4096, 4096)` using the derived
-key `derive_key(42, "test.noise.golden")`. `noise.periodic2` cycles through 10 period patterns
-including X-only, Y-only, both axes, `1`, `2` and `2^40`. Their hashes and changelog entries are
-generated by `tools/golden.py update` only after the known-answer and property tests pass. The
-normal entries also appear in the nightly output; long nightly noise sweeps are added with the
-later probe/nightly batch.
+`tests/noise/fractal3_test.cpp` checks:
+
+- all four Appendix A.2 value bit patterns (fBm and ridged, cutoffs 0 and 100000 m), the
+  specified fBm gradient at cutoff 0, range tolerances and conservative bounds; prepared and
+  trusted wrapper results are bit-identical;
+- one-octave fBm and ridged outputs are bit-identical to offset/scaled `gradient3` with the
+  derivative converted to per metre;
+- zero cutoff equals a cutoff below every octave; weight endpoints and continuity at exact
+  `lambda` and `lambda/2` cutoffs including adjacent representable doubles, checked against
+  independent expected contributions and total `A`; monotone bounds; all-skipped fBm gives zero
+  value and derivative, while all-skipped ridged gives `kRidgedMean3` within rounding and zero
+  derivative;
+- a constructed ridged cusp where the octave coordinate is exactly `(1, 1, 1)` and
+  `gradient3` returns exactly zero: value `1`, zero gradient, and bounded continuous values on
+  both sides;
+- ridged mean stability within `0.01` for cutoffs `0`, `250`, `500` and `1000` m across a fixed
+  corpus of four derived keys and 2,048 Xoshiro256** positions per key, with spread at most
+  `0.01`, plus finite range and bound checks;
+- central differences in physical units with `h = 1e-5` of the shortest evaluated wavelength,
+  explicit distinct-perturbation checks, derivatives scaled by that shortest wavelength, and
+  absolute plus relative tolerances, for fBm and for ridged positions selected away from cusps;
+- invalid NaN/infinite/zero/negative wavelengths, octave limits, gain limits, sampler cutoffs,
+  position bounds, conservative-bound overflows, wavelength underflow and reciprocal overflow,
+  the exact coordinate-ratio limit and one representable step above it, plus valid exact edges;
+- `noise/fractal/no_alloc` in `terra_memory_probe` installs a counting allocator and verifies
+  zero allocation calls during validation, preparation and both sample methods; fixed inline
+  storage is additionally guarded by trivially-copyable and size assertions in the unit test.
+
+Normal golden entries `noise.gradient2`, `noise.gradient3`, `noise.periodic2`, `noise.fbm` and
+`noise.ridged` record 4,096 samples each through `GoldenRecorder`, including inputs, cutoff or
+period where applicable, value and all gradient components. Each corpus has 16 explicit boundary
+cases followed by 4,080 positions drawn from Xoshiro256**; `noise.gradient2`, `noise.periodic2`,
+`noise.fbm` and `noise.ridged` use seed `0x6732616469656e74`, while `noise.gradient3` uses seed
+`0x6733616469656e74`, all in cells `[-4096, 4096)` using the derived key
+`derive_key(42, "test.noise.golden")`. `noise.periodic2` cycles through 10 period patterns
+including X-only, Y-only, both axes, `1`, `2` and `2^40`. `noise.fbm` and `noise.ridged` use
+fixed `FractalParams{64.0, 6, 0.5}` and cycle cutoffs `{0, 24, 64}` m by sample index; their
+streams record the key, each sample's cutoff, position, value and all three gradient components.
+`noise.fbm2` and `noise.ridged2` are reserved for later 2D coverage so these 3D hashes remain
+unchanged. Their hashes and changelog entries are generated by `tools/golden.py update` only after
+the known-answer and property tests pass. The five normal noise entries also appear in the
+nightly output; long nightly noise sweeps are added with the later probe/nightly batch.

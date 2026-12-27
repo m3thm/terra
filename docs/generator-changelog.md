@@ -43,3 +43,7 @@ M1 01A: add 2D gradient and periodic noise entries; nightly baseline includes th
 ### Golden update · retain pre-release v0
 
 M1 01B: add 3D gradient noise entry; nightly baseline includes the same normal line
+
+### Golden update · retain pre-release v0
+
+M1 02A: add prepared 3D fBm and ridged noise entries; nightly baseline includes the same normal lines
