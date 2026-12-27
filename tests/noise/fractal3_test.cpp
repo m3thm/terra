@@ -353,7 +353,7 @@ TEST_CASE("noise/fractal3/ridged_mean", "[unit]") {
             const auto key = derive_key(42, "test.fractal3.mean", static_cast<std::uint64_t>(k));
             const auto prepared = noise::prepare3(key, params, cutoffs[c], max_position);
             REQUIRE(prepared.has_value());
-            Xoshiro256ss rng(0x6d65616e33643300ULL + static_cast<std::uint64_t>(k));
+            Xoshiro256ss rng(std::uint64_t{0x6d65616e33643300} + static_cast<std::uint64_t>(k));
             for (int i = 0; i < kSamplesPerKey; ++i) {
                 const double x = (2.0 * uniform_f64(rng) - 1.0) * max_position;
                 const double y = (2.0 * uniform_f64(rng) - 1.0) * max_position;
@@ -417,7 +417,7 @@ TEST_CASE("noise/fractal3/derivative", "[unit]") {
         }
 
         std::vector<math::Vec3d> ridged_positions;
-        Xoshiro256ss rng(0x7269646765643300ULL + static_cast<std::uint64_t>(ci));
+        Xoshiro256ss rng(std::uint64_t{0x7269646765643300} + static_cast<std::uint64_t>(ci));
         while (ridged_positions.size() < 4) {
             const double x = (2.0 * uniform_f64(rng) - 1.0) * 500.0;
             const double y = (2.0 * uniform_f64(rng) - 1.0) * 500.0;

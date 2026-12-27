@@ -151,7 +151,7 @@ only when the translated input and wrapped coordinates are exactly representable
 translations that already round to different binary64 positions are not promised. 3D gradient
 noise is non-toroidal and has no period parameter.
 
-### Prepared 3D fBm and ridged fractals
+## Prepared 3D fBm and ridged fractals
 
 Include `terra/noise/fractal.h`. The 3D fractal API is:
 
@@ -305,6 +305,21 @@ sample. Generator version remains `0`; no M0 golden line or C ABI symbol changes
   periodic translations;
 - a 1,000,000-sample seeded property corpus containing axis, diagonal and repeated quarter-fraction
   patterns, finite outputs, range tolerance and the conservative gradient bound;
+- central differences with `h = 1e-5` for ordinary coordinates (`|p| <= 16`), with an explicit
+  check that every perturbation is representable and distinct, and adaptive ULP-scaled steps for
+  intermediate magnitudes; the `2^50` case checks exact representable fractional positions and
+  four direct known-answer bit patterns rather than demanding `1e-6` derivative accuracy from a
+  `0.25` spacing.
+
+`tests/noise/gradient3_test.cpp` checks:
+
+- all three Appendix A.1 3D value and gradient bit patterns;
+- exact zero at lattice points, positive and negative lattice-boundary continuity and one-sided
+  derivatives on each axis, including the `2^50` coordinate limit;
+- a 1,000,000-sample seeded property corpus containing face, edge, diagonal and repeated
+  quarter-fraction patterns, finite outputs, range tolerance and the conservative gradient bound;
+- the 16-entry table selection distribution over 1,000,000 fixed cells, including the sampled
+  nonzero-axis rates and near-zero component means that disclose the table's axis bias;
 - central differences with `h = 1e-5` for ordinary coordinates (`|p| <= 16`) on all three axes,
   adaptive ULP-scaled steps for six intermediate points, and exact representable `2^50` positions
   with four direct known-answer bit patterns; every perturbation is checked to be representable
