@@ -33,6 +33,7 @@ add_executable(terra_tests
     tests/core/parallel_test.cpp
     tests/config/config_test.cpp
     tests/noise/gradient2_test.cpp
+    tests/noise/gradient3_test.cpp
 )
 
 terra_settings(terra_tests)

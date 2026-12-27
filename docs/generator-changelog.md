@@ -39,3 +39,7 @@ F9 adds binary64 input bits and migrated canonical config bytes. Retain generato
 ### Golden update · retain pre-release v0
 
 M1 01A: add 2D gradient and periodic noise entries; nightly baseline includes the same normal lines
+
+### Golden update · retain pre-release v0
+
+M1 01B: add 3D gradient noise entry; nightly baseline includes the same normal line
