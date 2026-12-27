@@ -96,6 +96,13 @@ int main(int argc, char** argv) {
         if (pos == std::string::npos || !lines.emplace(line.substr(0, pos), line).second)
             return 1;
     }
+
+    for (const auto& line : terra::test::noise_sweeps()) {
+        const auto pos = line.find("  ");
+        if (pos == std::string::npos || !lines.emplace(line.substr(0, pos), line).second)
+            return 1;
+    }
+
     if (mode == "check")
         return check(lines) ? 0 : 1;
 #if defined(_WIN32)

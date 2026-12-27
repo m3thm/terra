@@ -7,10 +7,11 @@ add_library(terra_test_support STATIC
     tests/support/algebra_sweep.cpp
     tests/support/parallel_sweep.cpp
     tests/support/config_sweep.cpp
+    tests/support/noise_sweep.cpp
 )
 terra_settings(terra_test_support)
 target_include_directories(terra_test_support PUBLIC tests/support)
-target_link_libraries(terra_test_support PUBLIC Terra::core Terra::config)
+target_link_libraries(terra_test_support PUBLIC Terra::core Terra::config Terra::noise)
 
 add_executable(terra_golden tests/golden_main.cpp)
 terra_settings(terra_golden)
@@ -31,6 +32,7 @@ add_executable(terra_tests
     tests/core/algebra_test.cpp
     tests/core/parallel_test.cpp
     tests/config/config_test.cpp
+    tests/noise/gradient2_test.cpp
 )
 
 terra_settings(terra_tests)

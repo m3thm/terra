@@ -35,3 +35,7 @@ F8 adds fixed-block and fixed-tree coverage across five worker counts. Retain ge
 ### Golden update · retain pre-release v0
 
 F9 adds binary64 input bits and migrated canonical config bytes. Retain generator v0. All 26 F8 entries are unchanged.
+
+### Golden update · retain pre-release v0
+
+M1 01A: add 2D gradient and periodic noise entries; nightly baseline includes the same normal lines

@@ -55,6 +55,7 @@ class GoldenRecorder {
 };
 
 std::vector<std::string> math_sweeps(bool nightly);
+std::vector<std::string> noise_sweeps();
 std::string decimal_sweep();
 std::string config_sweep();
 std::string parallel_sweep();
