@@ -154,7 +154,8 @@ jobs:
             -DCMAKE_EXE_LINKER_FLAGS=--coverage -DCMAKE_SHARED_LINKER_FLAGS=--coverage
           cmake --build build/coverage
           ctest --test-dir build/coverage --output-on-failure --no-tests=error
-          gcovr -r . -f 'src/core/' --txt build/core-coverage.txt build/coverage
+          # GCC 13 gcov can emit negative branch hits (GCC PR 68080).
+          gcovr -r . -f 'src/core/' --gcov-ignore-parse-errors=negative_hits.warn_once_per_file --txt build/core-coverage.txt build/coverage
           cat build/core-coverage.txt
           cmake --preset linux-clang-debug -B build/tidy
           cmake --build build/tidy --target terra_api
