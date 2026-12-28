@@ -73,6 +73,16 @@ int main(int argc, char** argv) {
             !std::isfinite(ridged.grad.x) || !std::isfinite(ridged.grad.y) ||
             !std::isfinite(ridged.grad.z))
             return 13;
+        constexpr noise::WarpParams warp{{512.0, 4, 0.5}, 20.0};
+        if (!noise::validate(warp).has_value())
+            return 15;
+        const auto prepared_warp = noise::prepare_warp3(42, params, warp, 0.0, 2048.0);
+        if (!prepared_warp.has_value())
+            return 16;
+        const auto warped = prepared_warp.value().warped({12.5, -3.25, 7.75});
+        if (!std::isfinite(warped.value) || !std::isfinite(warped.grad.x) ||
+            !std::isfinite(warped.grad.y) || !std::isfinite(warped.grad.z))
+            return 17;
         return counts.allocs == 0 && counts.frees == 0 && counts.bytes == 0 ? 0 : 14;
     }
 #ifdef NDEBUG
@@ -100,6 +110,16 @@ int main(int argc, char** argv) {
         (void)b;
     } else if (mode == "assertion") {
         TERRA_ASSERT(false, "expected Debug assertion");
+    } else if (mode == "warp_bounds") {
+        const FpEnvGuard guard;
+        constexpr noise::FractalParams base_params{1024.0, 2, 0.5};
+        constexpr noise::WarpParams warp{{512.0, 2, 0.5}, 10.0};
+        const auto prepared = noise::prepare_warp3(42, base_params, warp, 0.0, 100.0);
+        if (!prepared.has_value())
+            return 15;
+        (void)prepared.value().warped({100.25, 0.0, 0.0});
+        return 16;
     }
+
     return 8;
 }

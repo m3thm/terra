@@ -3,3 +3,4 @@ noise.gradient2  1fba48aedb8c71753880a136cd6bd52b  # 4096 samples: 16 boundary c
 noise.gradient3  527efab5314def1152c3eec23a6e6c46  # 4096 samples: 16 boundary cases and 4080 seeded draws
 noise.periodic2  b9ea740f84981c0f5d443d5a71bad3f6  # 4096 samples, 10 period patterns, key 42
 noise.ridged  1d7cb61e85e2053e5cae9cee5b68ba08  # 4096 samples: 16 boundary cases and 4080 seeded draws; lambda 64 m, 6 octaves, gain 0.5, cutoffs 0/24/64 m cycle
+noise.warp  49dca660ff82b3eda7757cbf960182c9  # 4096 samples: 16 boundary cases and 4080 seeded draws; base lambda 96 m, 5 octaves, gain 0.5; warp lambda 64 m, 4 octaves, gain 0.5, strength 24 m; cutoffs 0/24/48 m cycle

@@ -35,6 +35,7 @@ add_executable(terra_tests
     tests/noise/gradient2_test.cpp
     tests/noise/gradient3_test.cpp
     tests/noise/fractal3_test.cpp
+    tests/noise/warp3_test.cpp
 )
 
 terra_settings(terra_tests)
@@ -59,6 +60,8 @@ foreach(mode IN ITEMS custom overflow oom assertion)
 endforeach()
 add_test(NAME noise/fractal/no_alloc COMMAND terra_memory_probe noise)
 set_tests_properties(noise/fractal/no_alloc PROPERTIES LABELS unit)
+add_test(NAME noise/warp/precondition COMMAND terra_memory_probe warp_bounds)
+set_tests_properties(noise/warp/precondition PROPERTIES LABELS unit)
 
 add_executable(terra_config_export tools/config_export.cpp)
 terra_settings(terra_config_export)

@@ -3,7 +3,7 @@
 Internal C++20 API in `terra::noise`. Include `terra/noise/gradient.h` under the module include
 directory. Noise and topology are independent modules; neither depends on the other. Nothing in
 noise is exported through the M0 C API. This document specifies the 2D and 3D gradient bases and
-prepared 3D fBm and ridged fractals; 3D warping, 2D prepared/periodic fractals and flat-map
+prepared 3D fBm, ridged and domain-warped fractals; 2D prepared/periodic fractals and flat-map
 periodic evaluation are added by later M1 batches.
 
 ## Gradient API
@@ -289,12 +289,126 @@ Each component is divided separately, after the octave loop. The gradient is ret
 physical metre because the octave derivative is divided by that octave's wavelength in metres.
 No octave setup substitutes multiplication by a reciprocal for division in the evaluation path.
 
+## Prepared 3D domain warp
+
+Include `terra/noise/fractal.h` for the 3D warp API:
+
+```cpp
+struct WarpParams {
+    FractalParams field; // parameters of the three warp component fields W_0, W_1, W_2
+    double strength_m;   // finite and >= 0
+};
+
+Result<void> validate(const WarpParams& warp) noexcept;
+
+class PreparedWarp3 {
+  public:
+    // Caller must hold an FpEnvGuard. Each input coordinate must be finite and within
+    // the max_abs_position_m declared to prepare_warp3(). Invalid positions abort.
+    Sample3 warped(math::Vec3d pos_m) const noexcept;
+    double warped_grad_bound_per_m() const noexcept;
+};
+
+Result<PreparedWarp3> prepare_warp3(std::uint64_t key, const FractalParams& base_params,
+                                    const WarpParams& warp, double min_wavelength_m,
+                                    double max_abs_position_m) noexcept;
+
+// Trusted convenience wrapper. Caller must hold an FpEnvGuard. Invalid
+// parameters, positions, cutoffs or bounds abort in Release as well as Debug.
+Sample3 warped3(std::uint64_t key, const FractalParams& base_params, const WarpParams& warp,
+                math::Vec3d pos_m, double min_wavelength_m) noexcept;
+```
+
+`PreparedWarp3` owns one prepared base field and three prepared component fields inline, plus
+`strength_m`, the declared input position bound and the conservative warped gradient bound. The
+base field uses `key` and `base_params`; component `a` in `0..2` is the ordinary fBm with
+`FractalParams` `warp.field` and key `derive_key(key, "warp", static_cast<std::uint64_t>(a))`.
+The object is trivially copyable, does not allocate on the heap and has no dependency on
+topology. Fields are private and construction is only through `prepare_warp3`.
+
+### Validation and bounds
+
+`validate(WarpParams)` checks `validate(warp.field)` and requires finite `strength_m >= 0`.
+Negative strength (other than `-0.0`, which is accepted as zero) is rejected to keep strength a
+physical magnitude; NaN and infinities are rejected. Every configured octave of every field is
+validated regardless of band fade, as for `PreparedFractal3`.
+
+`prepare_warp3` also requires finite non-negative `min_wavelength_m` and `max_abs_position_m`.
+It computes the conservative base-field position bound
+
+```text
+base_position_bound = max_abs_position_m + strength_m
+```
+
+left to right and rejects if the result is not finite. The base field is prepared with this
+combined bound because the warped base coordinate `q` can be displaced by up to `strength_m`.
+Each warp component field is prepared with the supplied `max_abs_position_m`, because the
+components are evaluated at the original position `p`. Preparation fails with
+`ErrorCode::InvalidArgument` and a non-empty message for any invalid parameter, cutoff, bound,
+coordinate-ratio limit overflow, non-finite intermediate or overflowing conservative bound.
+
+The conservative warped gradient bound uses the warp Jacobian estimate from amendment D01:
+
+```text
+axis_bound = max over a in 0..2 of W_a.fbm_grad_bound_per_m()
+warped_grad_bound_per_m = base.fbm_grad_bound_per_m()
+                          * (1 + |strength_m| * sqrt(3) * axis_bound)
+```
+
+The factor is evaluated in that order with each intermediate checked for finiteness, using
+`terra::math::sqrt(3.0)` during preparation under the batch's `FpEnvGuard`. The bound is exposed
+by `PreparedWarp3::warped_grad_bound_per_m()`. It is conservative: the operator norm of the
+warp Jacobian obeys `||I + strength * DW|| <= 1 + |strength| * sqrt(3) * max_a ||grad W_a||`,
+and each `||grad W_a||` is bounded by the prepared component fBm bound. The bound does not prove
+that the warp is injective.
+
+### Evaluation order and folding
+
+The value is `f(q)` where `f` is the prepared ordinary fBm base field and
+
+```text
+q.x = p.x + strength_m * W_0(p).value
+q.y = p.y + strength_m * W_1(p).value
+q.z = p.z + strength_m * W_2(p).value
+```
+
+using the original `p` for every component and the grouping `p_a + (strength_m * W_a.value)`.
+If `strength_m == 0.0` (including `-0.0`), `warped` immediately returns `base.fbm(p)` with no warp
+work, so zero strength is bit-identical to the prepared base fBm result.
+
+Otherwise the three component fields are evaluated at `p` in ascending axis order `a = 0, 1, 2`.
+Then the base field is evaluated at `q`, and `out.value` is that base value. The original base
+gradient is saved before applying the chain rule to every output component:
+
+```text
+correction = (base.grad.x * W_0.grad + base.grad.y * W_1.grad)
+             + base.grad.z * W_2.grad
+out.grad.x = base.grad.x + strength_m * correction.x
+out.grad.y = base.grad.y + strength_m * correction.y
+out.grad.z = base.grad.z + strength_m * correction.z
+```
+
+Each vector scale and addition is componentwise in `x`, `y`, `z` order; the three terms are
+summed left to right in ascending `a`, with no in-place reuse of a modified gradient. The result
+is one warp level only; component fields are fBm, never ridged, and the base field is fBm.
+Strength is in metres, so `q` is in metres and the returned gradient is per metre through the
+chain rule.
+
+Folding is allowed. When `strength_m * sqrt(3) * max_a |grad W_a|` reaches or exceeds 1 the
+mapping can cease to be locally injective, and even below the conservative bound the actual
+warp may fold space. Values and gradients are never clamped or repaired; callers should disclose
+the folding possibility and choose parameters accordingly. `warped` checks on every entry that
+the input coordinates are finite and have magnitude at most the declared
+`max_abs_position_m`, aborting on violation in both Debug and Release. All entry points require
+the caller to hold one `FpEnvGuard` for the batch.
+
 ## Determinism and tests
 
 The implementation uses only integer hashing, binary64 arithmetic in the specified order,
-`terra::math::floor` and module FP flags (`-fno-fast-math -ffp-contract=off`; MSVC
-`/fp:precise`). It uses no platform transcendental function and does not install an FP guard per
-sample. Generator version remains `0`; no M0 golden line or C ABI symbol changes.
+`terra::math::floor`, `terra::math::sqrt(3.0)` during warp preparation and module FP flags
+(`-fno-fast-math -ffp-contract=off`; MSVC `/fp:precise`). It uses no platform transcendental
+function and does not install an FP guard per sample. Generator version remains `0`; no M0
+golden line or C ABI symbol changes.
 
 `tests/noise/gradient2_test.cpp` checks:
 
@@ -350,20 +464,49 @@ sample. Generator version remains `0`; no M0 golden line or C ABI symbol changes
   position bounds, conservative-bound overflows, wavelength underflow and reciprocal overflow,
   the exact coordinate-ratio limit and one representable step above it, plus valid exact edges;
 - `noise/fractal/no_alloc` in `terra_memory_probe` installs a counting allocator and verifies
-  zero allocation calls during validation, preparation and both sample methods; fixed inline
-  storage is additionally guarded by trivially-copyable and size assertions in the unit test.
+  zero allocation calls during validation, preparation and sampling of prepared fBm, ridged and
+  domain warp; fixed inline storage is additionally guarded by trivially-copyable and size
+  assertions in the unit tests.
 
-Normal golden entries `noise.gradient2`, `noise.gradient3`, `noise.periodic2`, `noise.fbm` and
-`noise.ridged` record 4,096 samples each through `GoldenRecorder`, including inputs, cutoff or
-period where applicable, value and all gradient components. Each corpus has 16 explicit boundary
-cases followed by 4,080 positions drawn from Xoshiro256**; `noise.gradient2`, `noise.periodic2`,
-`noise.fbm` and `noise.ridged` use seed `0x6732616469656e74`, while `noise.gradient3` uses seed
-`0x6733616469656e74`, all in cells `[-4096, 4096)` using the derived key
-`derive_key(42, "test.noise.golden")`. `noise.periodic2` cycles through 10 period patterns
-including X-only, Y-only, both axes, `1`, `2` and `2^40`. `noise.fbm` and `noise.ridged` use
-fixed `FractalParams{64.0, 6, 0.5}` and cycle cutoffs `{0, 24, 64}` m by sample index; their
-streams record the key, each sample's cutoff, position, value and all three gradient components.
-`noise.fbm2` and `noise.ridged2` are reserved for later 2D coverage so these 3D hashes remain
-unchanged. Their hashes and changelog entries are generated by `tools/golden.py update` only after
-the known-answer and property tests pass. The five normal noise entries also appear in the
-nightly output; long nightly noise sweeps are added with the later probe/nightly batch.
+`tests/noise/warp3_test.cpp` checks:
+
+- zero and negative-zero strength return bit-identical prepared base fBm values and gradients at
+  ordinary and boundary positions, including bit-identical results through `warped3`;
+- a manual chain reference that independently prepares the base field with bound
+  `max_abs_position_m + strength_m` and the three `derive_key(key, "warp", a)` component fields,
+  forms `q` with the documented grouping, and compares `PreparedWarp3::warped` and `warped3`
+  bit-for-bit against `(base.grad.x * W_0.grad + base.grad.y * W_1.grad) + base.grad.z *
+  W_2.grad`; the conservative warped bound is checked against its documented formula;
+- central finite differences in physical metres for the warped value with modest strengths,
+  explicit distinct-perturbation checks, and analytic gradients bounded by the exposed
+  conservative warped bound;
+- band-limited cases that remove all warp octaves (warp equals base fBm) and remove all base
+  octaves (zero value and gradient), plus partial warp cutoffs against independent expected
+  fields;
+- modest and very large finite strengths, including folding cases, where values and gradients
+  remain finite, within conservative bounds and unclamped;
+- `validate(WarpParams)` and `prepare_warp3` rejection with `InvalidArgument` and non-empty
+  messages for invalid base or warp fields, invalid strengths, cutoffs and input bounds,
+  combined base-bound overflow, coordinate-ratio overflow for base and warp fields, and
+  non-finite conservative gradient intermediates; valid exact boundary cases are included;
+- `noise/warp/precondition` verifies prepared-method position validation aborts as specified,
+  and fixed inline warp storage is guarded by trivially-copyable and size assertions.
+
+Normal golden entries `noise.gradient2`, `noise.gradient3`, `noise.periodic2`, `noise.fbm`,
+`noise.ridged` and `noise.warp` record 4,096 samples each through `GoldenRecorder`, including
+inputs, cutoff or period where applicable, value and all gradient components. Each corpus has 16
+explicit boundary cases followed by 4,080 positions drawn from Xoshiro256**;
+`noise.gradient2` and `noise.periodic2` use seed `0x6732616469656e74`, while `noise.gradient3`,
+`noise.fbm`, `noise.ridged` and `noise.warp` use seed `0x6733616469656e74`, all in cells
+`[-4096, 4096)` using the derived key `derive_key(42, "test.noise.golden")`. `noise.periodic2`
+cycles through 10 period patterns including X-only, Y-only, both axes, `1`, `2` and `2^40`.
+`noise.fbm` and `noise.ridged` use fixed `FractalParams{64.0, 6, 0.5}` and cycle cutoffs
+`{0, 24, 64}` m by sample index; their streams record the key, each sample's cutoff, position,
+value and all three gradient components. `noise.warp` uses base
+`FractalParams{96.0, 5, 0.5}`, warp field `FractalParams{64.0, 4, 0.5}`, strength `24.0` m and
+cycles cutoffs `{0, 24, 48}` m by sample index; its stream records the key, each sample's cutoff,
+position, value and all three gradient components. `noise.fbm2`, `noise.ridged2` and
+`noise.warp2` are reserved for later 2D coverage so these 3D hashes remain unchanged. Their
+hashes and changelog entries are generated by `tools/golden.py update` only after the
+known-answer and property tests pass. The six normal noise entries also appear in the nightly
+output; long nightly noise sweeps are added with the later probe/nightly batch.

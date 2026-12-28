@@ -47,3 +47,7 @@ M1 01B: add 3D gradient noise entry; nightly baseline includes the same normal l
 ### Golden update · retain pre-release v0
 
 M1 02A: add prepared 3D fBm and ridged noise entries; nightly baseline includes the same normal lines
+
+### Golden update · retain pre-release v0
+
+M1 02B: add 3D domain warp noise entry; nightly baseline includes the same normal line

@@ -179,6 +179,23 @@ std::vector<std::string> noise_sweeps() {
                                       "lambda 64 m, 6 octaves, gain 0.5, cutoffs 0/24/64 m cycle"));
     }
 
+    {
+        constexpr noise::FractalParams base_params{96.0, 5, 0.5};
+        constexpr noise::WarpParams warp{{64.0, 4, 0.5}, 24.0};
+        constexpr std::array<double, 3> cutoffs = {0.0, 24.0, 48.0};
+        GoldenRecorder g("noise.warp");
+        g.add_u64(key);
+        for (std::size_t i = 0; i < positions3.size(); ++i) {
+            const double cutoff = cutoffs[i % cutoffs.size()];
+            g.add_f64(cutoff);
+            record_sample(g, positions3[i],
+                          noise::warped3(key, base_params, warp, positions3[i], cutoff));
+        }
+        lines.push_back(g.finish("4096 samples: 16 boundary cases and 4080 seeded draws; "
+                                 "base lambda 96 m, 5 octaves, gain 0.5; warp lambda 64 m, "
+                                 "4 octaves, gain 0.5, strength 24 m; cutoffs 0/24/48 m cycle"));
+    }
+
     return lines;
 }
 
