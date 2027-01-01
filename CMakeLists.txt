@@ -26,9 +26,73 @@ if(NOT TERRA_CORE_SANITIZE MATCHES "^(none|address|undefined|address[+]undefined
     message(FATAL_ERROR "Unsupported sanitizer")
 endif()
 
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
 include(cmake/TerraModule.cmake)
+set_target_properties(terra_fp PROPERTIES EXPORT_NAME fp)
 include(cmake/TerraVersion.cmake)
 add_subdirectory(src/core)
+
+set(terra_cmake_install_dir "${CMAKE_INSTALL_LIBDIR}/cmake/TerraCore")
+configure_package_config_file(
+    "${PROJECT_SOURCE_DIR}/src/cmake/TerraCoreConfig.cmake.in"
+    "${PROJECT_BINARY_DIR}/TerraCoreConfig.cmake"
+    INSTALL_DESTINATION "${terra_cmake_install_dir}"
+    NO_SET_AND_CHECK_MACRO
+    NO_CHECK_REQUIRED_COMPONENTS_MACRO)
+write_basic_package_version_file(
+    "${PROJECT_BINARY_DIR}/TerraCoreConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}"
+    COMPATIBILITY ExactVersion)
+
+install(TARGETS terra_core terra_fp
+    EXPORT TerraCoreTargets
+    ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(EXPORT TerraCoreTargets
+    NAMESPACE Terra::
+    DESTINATION "${terra_cmake_install_dir}")
+install(FILES
+    "${PROJECT_BINARY_DIR}/TerraCoreConfig.cmake"
+    "${PROJECT_BINARY_DIR}/TerraCoreConfigVersion.cmake"
+    DESTINATION "${terra_cmake_install_dir}")
+
+set(terra_public_headers
+    src/core/include/terra/core/assert.h
+    src/core/include/terra/core/bits.h
+    src/core/include/terra/core/bytes.h
+    src/core/include/terra/core/error.h
+    src/core/include/terra/core/fp_env.h
+    src/core/include/terra/core/generator_version.h
+    src/core/include/terra/core/hash.h
+    src/core/include/terra/core/log.h
+    src/core/include/terra/core/memory.h
+    src/core/include/terra/core/parallel.h
+    src/core/include/terra/core/platform.h
+    src/core/include/terra/core/profile.h
+    src/core/include/terra/core/rng.h
+    src/core/include/terra/core/time.h
+    src/core/include/terra/core/version.h)
+set(terra_math_headers
+    src/core/include/terra/core/math/aabb.h
+    src/core/include/terra/core/math/dd.h
+    src/core/include/terra/core/math/detmath.h
+    src/core/include/terra/core/math/mat.h
+    src/core/include/terra/core/math/quat.h
+    src/core/include/terra/core/math/vec.h)
+install(FILES ${terra_public_headers}
+    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/terra/core")
+install(FILES ${terra_math_headers}
+    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/terra/core/math")
+
+set(terra_install_docdir "${CMAKE_INSTALL_DATADIR}/doc/TerraCore")
+install(FILES LICENSE NOTICE THIRD_PARTY_NOTICES.md
+    DESTINATION "${terra_install_docdir}")
+install(FILES third_party/xxhash/LICENSE
+    DESTINATION "${terra_install_docdir}/third_party/xxhash")
+install(FILES third_party/musl/COPYRIGHT
+    DESTINATION "${terra_install_docdir}/third_party/musl")
 
 if(TERRA_CORE_BUILD_TESTS)
     enable_testing()

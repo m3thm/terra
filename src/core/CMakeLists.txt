@@ -25,7 +25,9 @@ add_library(Terra::core ALIAS terra_core)
 
 terra_settings(terra_core)
 target_include_directories(terra_core
-    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+        "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
     PRIVATE "${PROJECT_BINARY_DIR}/generated")
 target_include_directories(terra_core SYSTEM PRIVATE
     "${PROJECT_SOURCE_DIR}/third_party/xxhash")
@@ -58,3 +60,48 @@ if(TERRA_CORE_ENABLE_PROFILING)
     target_compile_definitions(terra_core PUBLIC TERRA_ENABLE_PROFILING=1)
     target_link_libraries(terra_core PUBLIC Tracy::TracyClient)
 endif()
+
+set(terra_build_type "${CMAKE_BUILD_TYPE}")
+if("${terra_build_type}" STREQUAL "")
+    set(terra_build_type "multi-config")
+endif()
+
+if(MSVC)
+    if("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
+        set(terra_cxx_runtime "MultiThreadedDebugDLL")
+    else()
+        set(terra_cxx_runtime "MultiThreadedDLL")
+    endif()
+    if(DEFINED CMAKE_MSVC_RUNTIME_LIBRARY AND
+       NOT "${CMAKE_MSVC_RUNTIME_LIBRARY}" STREQUAL "")
+        set(terra_cxx_runtime "${CMAKE_MSVC_RUNTIME_LIBRARY}")
+    endif()
+    set(terra_fp_policy "/fp:precise")
+else()
+    set(terra_cxx_runtime "system C++ runtime")
+    set(terra_fp_policy "-fno-fast-math -ffp-contract=off")
+endif()
+
+set(terra_instrumentation "none")
+if(TERRA_CORE_ENABLE_PROFILING)
+    set(terra_instrumentation "tracy")
+endif()
+if(NOT TERRA_CORE_SANITIZE STREQUAL "none")
+    string(APPEND terra_instrumentation "+${TERRA_CORE_SANITIZE}")
+endif()
+
+set(terra_abi
+    "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}-${CMAKE_SIZEOF_VOID_P}")
+
+set_target_properties(terra_core PROPERTIES
+    EXPORT_NAME core
+    EXPORT_PROPERTIES "TERRA_CORE_REVISION;TERRA_CORE_VERSION;TERRA_CORE_COMPILER_ID;TERRA_CORE_COMPILER_VERSION;TERRA_CORE_CXX_RUNTIME;TERRA_CORE_ABI;TERRA_CORE_BUILD_TYPE;TERRA_CORE_FP_POLICY;TERRA_CORE_INSTRUMENTATION"
+    TERRA_CORE_REVISION "${TERRA_CORE_REVISION}"
+    TERRA_CORE_VERSION "${PROJECT_VERSION}"
+    TERRA_CORE_COMPILER_ID "${CMAKE_CXX_COMPILER_ID}"
+    TERRA_CORE_COMPILER_VERSION "${CMAKE_CXX_COMPILER_VERSION}"
+    TERRA_CORE_CXX_RUNTIME "${terra_cxx_runtime}"
+    TERRA_CORE_ABI "${terra_abi}"
+    TERRA_CORE_BUILD_TYPE "${terra_build_type}"
+    TERRA_CORE_FP_POLICY "${terra_fp_policy}"
+    TERRA_CORE_INSTRUMENTATION "${terra_instrumentation}")

@@ -1,0 +1,55 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(Threads)
+
+set(_terra_core_package_version "@PROJECT_VERSION@")
+set(_terra_core_package_revision "@TERRA_CORE_REVISION@")
+
+if(TARGET Terra::core OR TARGET Terra::fp)
+    if(NOT (TARGET Terra::core AND TARGET Terra::fp))
+        message(FATAL_ERROR
+            "TerraCore: incompatible existing target set; Terra::core and Terra::fp must both exist")
+    endif()
+
+    get_target_property(_terra_existing_version Terra::core TERRA_CORE_VERSION)
+    get_target_property(_terra_existing_revision Terra::core TERRA_CORE_REVISION)
+
+    if(NOT "${_terra_existing_version}" STREQUAL "${_terra_core_package_version}")
+        message(FATAL_ERROR
+            "TerraCore: existing Terra::core target has version '${_terra_existing_version}', expected '${_terra_core_package_version}'")
+    endif()
+    if(NOT "${_terra_existing_revision}" STREQUAL "${_terra_core_package_revision}")
+        message(FATAL_ERROR
+            "TerraCore: existing Terra::core target has revision '${_terra_existing_revision}', expected '${_terra_core_package_revision}'")
+    endif()
+else()
+    include("${CMAKE_CURRENT_LIST_DIR}/TerraCoreTargets.cmake")
+endif()
+
+if(NOT TARGET Terra::core OR NOT TARGET Terra::fp)
+    message(FATAL_ERROR
+        "TerraCore: package did not define both Terra::core and Terra::fp")
+endif()
+
+get_target_property(_terra_loaded_version Terra::core TERRA_CORE_VERSION)
+get_target_property(_terra_loaded_revision Terra::core TERRA_CORE_REVISION)
+
+if(NOT "${_terra_loaded_version}" STREQUAL "${_terra_core_package_version}")
+    message(FATAL_ERROR
+        "TerraCore: Terra::core version '${_terra_loaded_version}' does not match package version '${_terra_core_package_version}'")
+endif()
+if(NOT "${_terra_loaded_revision}" STREQUAL "${_terra_core_package_revision}")
+    message(FATAL_ERROR
+        "TerraCore: Terra::core revision '${_terra_loaded_revision}' does not match package revision '${_terra_core_package_revision}'")
+endif()
+
+set(TerraCore_VERSION "${_terra_core_package_version}")
+set(TerraCore_REVISION "${_terra_core_package_revision}")
+
+unset(_terra_core_package_version)
+unset(_terra_core_package_revision)
+unset(_terra_existing_version)
+unset(_terra_existing_revision)
+unset(_terra_loaded_version)
+unset(_terra_loaded_revision)
