@@ -26,7 +26,7 @@ cmake --install build/release --prefix /path/to/prefix
 ## Use
 
 ```cmake
-find_package(TerraCore 0.1.0 EXACT CONFIG REQUIRED)
+find_package(TerraCore 0.1.1 EXACT CONFIG REQUIRED)
 target_link_libraries(my_target PRIVATE Terra::core Terra::fp)
 ```
 

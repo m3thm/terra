@@ -56,7 +56,7 @@ int main() {
 #endif
 
     const bool version_ok =
-        std::string_view{terra::library_version()} == "0.1.0" &&
+        std::string_view{terra::library_version()} == "0.1.1" &&
         !std::string_view{terra::git_description()}.empty();
 
     const bool ok = incoming_ok && env_ok && selftest_ok && restored &&

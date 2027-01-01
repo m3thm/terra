@@ -6,7 +6,7 @@
 
 TEST_CASE("core/version/metadata", "[unit]") {
     CHECK(std::string_view{terra::library_version()} == TERRA_CORE_VERSION_STRING);
-    CHECK(std::string_view{terra::library_version()} == "0.1.0");
+    CHECK(std::string_view{terra::library_version()} == "0.1.1");
     CHECK(std::string_view{terra::git_description()} == TERRA_CORE_DESCRIPTION);
     CHECK_FALSE(std::string_view{terra::git_description()}.empty());
 
