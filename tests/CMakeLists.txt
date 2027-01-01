@@ -99,6 +99,15 @@ catch_discover_tests(terra_tests
     PROPERTIES LABELS extended
 )
 
+# Catch2 reports an all-skipped invocation as exit code 4, which CTest treats
+# as skipped for discovered tests and this explicit simulation case.
+add_test(NAME core/parallel/simulated-short
+    COMMAND terra_tests "core/parallel/priority")
+set_tests_properties(core/parallel/simulated-short PROPERTIES
+    LABELS "extended"
+    ENVIRONMENT "TERRA_TEST_PARALLEL_WORKER_LIMIT=0"
+    SKIP_RETURN_CODE 4)
+
 # A fresh process per case keeps global allocator installation isolated.
 add_executable(terra_memory_probe core/memory_probe.cpp)
 terra_settings(terra_memory_probe)

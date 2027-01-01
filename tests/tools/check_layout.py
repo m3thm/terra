@@ -39,6 +39,7 @@ REQUIRED_FILES = [
     "third_party/xxhash/xxhash.h", "third_party/xxhash/LICENSE",
     "third_party/musl/COPYRIGHT", "src/CMakeLists.txt",
     "tests/CMakeLists.txt", "tests/support/golden_main.cpp",
+    "tests/support/worker_capacity.h",
     "tests/data/math.bin", "tests/data/golden/extended-v0.txt",
     "tests/package/CMakeLists.txt", "tests/package/numeric.cpp",
     "tests/package/executor.cpp", "tests/package/check.py",
