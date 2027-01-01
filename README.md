@@ -1,48 +1,49 @@
 # Terra Core
 
-Terra Core is the standalone C++20 deterministic foundation extracted from Terra
-M0. It supplies platform and floating-point controls, deterministic math, storage,
-bytes, hashing, random streams, scheduling and diagnostics. Terrain, geometry,
-configuration and the SDK live in downstream repositories.
+A small C++20 library of deterministic building blocks for procedural generation, simulation and tools. No engine or world model included, just the foundations.
 
-## Layout
+It needs no third-party dependencies for a normal build, and targets x64 and ARM64 on Windows, Linux and macOS.
 
-- `include/terra/core/` — 21 public headers
-- `src/` and `src/cmake/` — static archive sources, private detmath ports and build helpers
-- `tests/` — unit tests, package consumers, fixtures, benchmarks, byte fuzzer and local tooling
-- `docs/` — current design, specifications, decisions and historical M0 records
-- `third_party/` — pinned xxHash and musl attribution
+## What's inside
 
-## Build and install
+- **Math:** deterministic transcendentals, vectors, matrices, quaternions, boxes and floating-point environment controls
+- **Randomness and hashing:** SplitMix64, xoshiro256**, stable stream keys, spatial and XXH3-128 hashing
+- **Parallelism:** thread pool, task groups, `parallel_for` and a deterministic `parallel_reduce`
+- **Basics:** memory and allocators, byte serialization, `Result<T>`, logging, optional Tracy profiling
 
-The default library build needs only Git, CMake 3.25 or newer, Ninja and a C++20
-compiler. It does not require `VCPKG_ROOT`.
+## Build
+
+You'll need Git, CMake 3.25+, Ninja and a C++20 compiler.
 
 ```sh
+git clone https://github.com/m3thm/terra-core.git
+cd terra-core
 cmake --preset release
 cmake --build --preset release --parallel
 cmake --install build/release --prefix /path/to/prefix
 ```
 
-See [building](docs/building.md) for prerequisites, test dependencies and
-Git-free archive builds.
+## Use
 
-## Verify
+```cmake
+find_package(TerraCore 0.1.0 EXACT CONFIG REQUIRED)
+target_link_libraries(my_target PRIVATE Terra::core Terra::fp)
+```
+
+Link `Terra::fp` to every target that does floating-point math, so results stay consistent.
+
+## Test
+
+Tests need Catch2 3.
 
 ```sh
 cmake --preset dev -DCMAKE_PREFIX_PATH=/path/to/catch2-prefix
 cmake --build --preset dev --parallel
 ctest --test-dir build/dev --output-on-failure
-python tests/tools/check_layout.py --source . --work /external/layout-work
-python tests/package/check.py --prefix /path/to/relocated-prefix \
-  --work /external/client-work --revision <full-source-sha>
 ```
 
-Package version is 0.1.0. `library_version()` reports the package version; the
-exported `TERRA_CORE_REVISION` property and `git_description()` provide source
-identity and diagnostic context.
+## More
 
-Read [architecture](docs/architecture.md), [testing](docs/testing.md),
-[conventions](docs/conventions.md), [determinism rules](docs/determinism.md),
-[current decisions](docs/decisions/standalone.md) and [release notes](docs/release.md).
-See [Apache-2.0](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+See [architecture](docs/architecture.md), [building](docs/building.md), [testing](docs/testing.md) and [determinism](docs/determinism.md).
+
+Licensed under [Apache-2.0](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md).
