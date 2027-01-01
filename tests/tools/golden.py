@@ -47,6 +47,13 @@ def reference_folder(v):
     raise ValueError(f"Cannot locate golden reference folder for v{v}")
 
 
+def extended_reference(v):
+    path = ROOT / f"tests/data/golden/extended-v{v}.txt"
+    if path.is_file():
+        return path
+    raise ValueError(f"Cannot locate extended golden reference for v{v}")
+
+
 def parse(data, label):
     result = {}
     for n, line in enumerate(data.splitlines(keepends=True), 1):
@@ -116,13 +123,71 @@ def compare(paths, refs):
           f"(byte for byte, entries = {len(refs)}).")
 
 
-def run(exe, mode, v):
-    exe = str(exe.resolve())
-    got = subprocess.check_output([exe, "--generator-version"]).strip()
+def executable_version(exe):
+    return subprocess.check_output(
+        [str(Path(exe).resolve()), "--generator-version"]).strip()
+
+
+def check_executable_version(exe, v):
+    got = executable_version(exe)
     if got != str(v).encode():
-        raise ValueError("Stale binary: rebuild terra_golden")
-    raw = subprocess.check_output([exe], env={**os.environ, "TERRA_GOLDEN_MODE": mode})
-    return parse(raw, exe)
+        reported = got.decode("ascii", "replace")
+        raise ValueError(
+            f"Stale binary: executable reports {reported}, expected generator "
+            f"v{v}; rebuild terra_golden")
+
+
+def run(exe, mode, v):
+    exe = Path(exe).resolve()
+    check_executable_version(exe, v)
+    raw = subprocess.check_output(
+        [str(exe)], env={**os.environ, "TERRA_GOLDEN_MODE": mode})
+    return parse(raw, str(exe))
+
+
+def record_digest(line):
+    parts = line.split(b"  ", 2)
+    return parts[1].decode("ascii") if len(parts) >= 2 else "invalid"
+
+
+def check_extended(executable, reference):
+    reference = Path(reference)
+    if not reference.is_file():
+        raise ValueError(f"Cannot locate extended golden reference: {reference}")
+    exe = Path(executable).resolve()
+    v = version()
+    check_executable_version(exe, v)
+    result = subprocess.run(
+        [str(exe), "--nightly"], stdout=subprocess.PIPE, check=False)
+    if result.returncode == 77:
+        print("Extended verification unavailable: insufficient workers")
+        return 77
+    if result.returncode != 0:
+        print(f"Extended reference generation failed (exit {result.returncode})")
+        return 1
+    expected_bytes = reference.read_bytes()
+    actual_bytes = result.stdout
+    if actual_bytes == expected_bytes:
+        print("Extended golden references match")
+        return 0
+    print("Extended golden reference mismatch")
+    expected = parse(expected_bytes, str(reference))
+    try:
+        actual = parse(actual_bytes, str(exe))
+    except ValueError as exc:
+        print(f"Extended output invalid: {exc}")
+        return 1
+    for key in sorted(expected.keys() | actual.keys()):
+        if expected.get(key) == actual.get(key):
+            continue
+        if key not in actual:
+            print(f"missing {key}: expected {record_digest(expected[key])}")
+        elif key not in expected:
+            print(f"unexpected {key}: actual {record_digest(actual[key])}")
+        else:
+            print(f"mismatch {key}: expected {record_digest(expected[key])} "
+                  f"actual {record_digest(actual[key])}")
+    return 1
 
 
 def update(folder, old, new, reason, v):
@@ -152,7 +217,7 @@ def update(folder, old, new, reason, v):
 def main():
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="cmd", required=True)
-    for cmd in ("check", "update"):
+    for cmd in ("check", "update", "check-extended"):
         sub = commands.add_parser(cmd)
         default = (Path("build/dev/tests/terra_golden.exe") if os.name == "nt"
                    else Path("build/dev/tests/terra_golden"))
@@ -165,7 +230,9 @@ def main():
     v = version()
     if args.cmd == "compare":
         compare(args.files, read_refs(reference_folder(v)))
-        return
+        return 0
+    if args.cmd == "check-extended":
+        return check_extended(args.exe, extended_reference(v))
     folder = reference_folder(v)
     refs = read_refs(folder)
     actual = run(args.exe, "print" if args.cmd == "check" else "update", v)
@@ -176,10 +243,11 @@ def main():
         if issue:
             raise ValueError(issue)
         print(f"PASS: generator v{v}, matched entries = {len(actual)}.")
+    return 0
 
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         sys.exit(f"FAIL: {exc}")

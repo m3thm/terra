@@ -24,7 +24,8 @@ EXPECTED_DETMATH_CPP = {
 EXPECTED_DETMATH_HEADERS = {"exp_data.h", "log2_data.h", "log_data.h", "pow_data.h", "port.h"}
 EXPECTED_CMAKE = {
     "TerraCoreConfig.cmake.in", "TerraFpFlags.cmake", "TerraModule.cmake",
-    "TerraVersion.cmake", "TerraWarnings.cmake", "version.h.in",
+    "TerraVerifyRevision.cmake", "TerraRecordBuild.cmake", "TerraVersion.cmake", "TerraWarnings.cmake",
+    "version.h.in",
 }
 EXPECTED_FIXTURES = {
     "atomic.txt", "flags.cmake", "hash.txt", "iteration.txt", "math.txt",
@@ -38,9 +39,11 @@ REQUIRED_FILES = [
     "third_party/xxhash/xxhash.h", "third_party/xxhash/LICENSE",
     "third_party/musl/COPYRIGHT", "src/CMakeLists.txt",
     "tests/CMakeLists.txt", "tests/support/golden_main.cpp",
+    "tests/support/worker_capacity.h",
     "tests/data/math.bin", "tests/data/golden/extended-v0.txt",
     "tests/package/CMakeLists.txt", "tests/package/numeric.cpp",
     "tests/package/executor.cpp", "tests/package/check.py",
+    "tests/package/revision.py",
     "tests/tools/check_determinism.py", "tests/tools/check_layout.py",
     "tests/tools/golden.py", "tests/tools/test_golden.py",
     "tests/tools/format.sh", "tests/tools/run_canary.sh",

@@ -1,4 +1,5 @@
 #include "properties.h"
+#include "worker_capacity.h"
 #include "terra/core/parallel.h"
 #include <array>
 #include <chrono>
@@ -9,7 +10,6 @@ namespace {
 using namespace terra;
 using I = std::int64_t;
 using U = std::uint64_t;
-constexpr std::array<int, 5> kWorkers{0, 1, 2, 7, 64};
 
 TEST_CASE("core/parallel/ranges", "[unit][parallel]") {
     InlineExecutor ex;
@@ -70,7 +70,7 @@ TEST_CASE("core/parallel/priority", "[unit][extended][parallel]") {
     std::array<Item, 5> items{};
     {
         ThreadPool pool(1);
-        REQUIRE(pool.worker_count() == 1);
+        TERRA_REQUIRE_WORKERS(pool, 1);
         pool.submit(Gate::block, &gate);
         gate.entered.acquire();
         constexpr std::array<int, 5> priorities{0, 7, -3, 7, 1};
@@ -95,7 +95,7 @@ TEST_CASE("core/parallel/nested", "[unit][extended][parallel]") {
         std::binary_semaphore done{0};
     } state;
     ThreadPool pool(1);
-    REQUIRE(pool.worker_count() == 1);
+    TERRA_REQUIRE_WORKERS(pool, 1);
     state.executor = &pool;
     pool.submit(
         [](void* raw) {
@@ -129,7 +129,7 @@ TEST_CASE("core/parallel/cancel", "[unit][extended][parallel]") {
         &stop);
     REQUIRE(visited == 3);
     ThreadPool pool(2);
-    REQUIRE(pool.worker_count() == 2);
+    TERRA_REQUIRE_WORKERS(pool, 2);
     std::atomic<int> started{0};
     parallel_for(pool, 0, 100, 1, [&](I, I) { ++started; }, &stop);
     REQUIRE(started.load() == 0);
@@ -158,7 +158,7 @@ TEST_CASE("core/parallel/cancel", "[unit][extended][parallel]") {
 TEST_CASE("core/parallel/groups", "[unit][extended][parallel]") {
     Gate gate;
     ThreadPool pool(1);
-    REQUIRE(pool.worker_count() == 1);
+    TERRA_REQUIRE_WORKERS(pool, 1);
     pool.submit(Gate::block, &gate);
     gate.entered.acquire();
     const auto caller = std::this_thread::get_id();
@@ -222,6 +222,7 @@ TEST_CASE("core/parallel/environment", "[unit][extended][parallel]") {
                     ++static_cast<Stats*>(raw)->hooks;
             },
             &stats);
+        TERRA_REQUIRE_WORKERS(pool, 2);
         for (int i = 0; i < 100; ++i)
             pool.submit(task, &stats);
     }
@@ -267,51 +268,65 @@ double reference(const std::array<double, 53>& data, std::size_t grain) {
     return partial[0];
 }
 
-TEST_CASE("core/parallel/determinism", "[unit][extended][parallel]") {
+void run_determinism(int workers) {
+    CAPTURE(workers);
     const FpEnvGuard guard;
-    for (int workers : kWorkers) {
-        CAPTURE(workers);
-        ThreadPool pool(workers);
-        REQUIRE(pool.worker_count() == workers);
-        for (U round = 0; round < 2048; ++round) {
-            const auto grain = static_cast<I>(1 + round % 9);
-            std::array<double, 53> expected{}, actual{};
-            std::array<std::atomic<unsigned>, 53> hits{};
-            for (std::size_t i = 0; i < expected.size(); ++i)
-                expected[i] = sample(rand_u64(round, i));
-            std::atomic<bool> valid{true};
-            parallel_for(pool, 0, 53, grain, [&](I lo, I hi) {
-                if (lo < 0 || lo >= 53 || lo % grain != 0 ||
-                    hi != (lo + grain < 53 ? lo + grain : 53)) {
-                    valid = false;
-                    return;
-                }
-                jitter(rand_u64(round + 9000, static_cast<U>(lo)));
-                for (I i = lo; i < hi; ++i) {
-                    const auto j = static_cast<std::size_t>(i);
-                    if (hits[j].fetch_add(1) == 0)
-                        actual[j] = sample(rand_u64(round, j));
-                }
-            });
-            const auto sum = parallel_reduce(
-                pool, 0, 53, grain, 0.0,
-                [&](I lo, I hi) {
-                    jitter(rand_u64(round + 11000, static_cast<U>(lo)));
-                    double result = 0;
-                    for (I i = lo; i < hi; ++i)
-                        result += actual[static_cast<std::size_t>(i)];
-                    return result;
-                },
-                [](double x, double y) { return x + y; });
-            bool ok = valid.load() &&
-                      test::same_bits(sum, reference(expected, static_cast<std::size_t>(grain)));
-            for (std::size_t j = 0; j < actual.size(); ++j)
-                ok = ok && hits[j].load() == 1 && test::same_bits(actual[j], expected[j]);
-            if (!ok) {
-                CAPTURE(round, grain, sum);
-                FAIL("Block coverage, output or reduction mismatch");
+    ThreadPool pool(workers);
+    TERRA_REQUIRE_WORKERS(pool, workers);
+    for (U round = 0; round < 2048; ++round) {
+        const auto grain = static_cast<I>(1 + round % 9);
+        std::array<double, 53> expected{}, actual{};
+        std::array<std::atomic<unsigned>, 53> hits{};
+        for (std::size_t i = 0; i < expected.size(); ++i)
+            expected[i] = sample(rand_u64(round, i));
+        std::atomic<bool> valid{true};
+        parallel_for(pool, 0, 53, grain, [&](I lo, I hi) {
+            if (lo < 0 || lo >= 53 || lo % grain != 0 ||
+                hi != (lo + grain < 53 ? lo + grain : 53)) {
+                valid = false;
+                return;
             }
+            jitter(rand_u64(round + 9000, static_cast<U>(lo)));
+            for (I i = lo; i < hi; ++i) {
+                const auto j = static_cast<std::size_t>(i);
+                if (hits[j].fetch_add(1) == 0)
+                    actual[j] = sample(rand_u64(round, j));
+            }
+        });
+        const auto sum = parallel_reduce(
+            pool, 0, 53, grain, 0.0,
+            [&](I lo, I hi) {
+                jitter(rand_u64(round + 11000, static_cast<U>(lo)));
+                double result = 0;
+                for (I i = lo; i < hi; ++i)
+                    result += actual[static_cast<std::size_t>(i)];
+                return result;
+            },
+            [](double x, double y) { return x + y; });
+        bool ok = valid.load() &&
+                  test::same_bits(sum, reference(expected, static_cast<std::size_t>(grain)));
+        for (std::size_t j = 0; j < actual.size(); ++j)
+            ok = ok && hits[j].load() == 1 && test::same_bits(actual[j], expected[j]);
+        if (!ok) {
+            CAPTURE(round, grain, sum);
+            FAIL("Block coverage, output or reduction mismatch");
         }
     }
+}
+
+TEST_CASE("core/parallel/determinism/0", "[unit][extended][parallel]") {
+    run_determinism(0);
+}
+TEST_CASE("core/parallel/determinism/1", "[unit][extended][parallel]") {
+    run_determinism(1);
+}
+TEST_CASE("core/parallel/determinism/2", "[unit][extended][parallel]") {
+    run_determinism(2);
+}
+TEST_CASE("core/parallel/determinism/7", "[unit][extended][parallel]") {
+    run_determinism(7);
+}
+TEST_CASE("core/parallel/determinism/64", "[unit][extended][parallel]") {
+    run_determinism(64);
 }
 } // namespace

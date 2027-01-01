@@ -26,7 +26,7 @@ cmake --install build/release --prefix /path/to/prefix
 ## Use
 
 ```cmake
-find_package(TerraCore 0.1.0 EXACT CONFIG REQUIRED)
+find_package(TerraCore 0.1.1 EXACT CONFIG REQUIRED)
 target_link_libraries(my_target PRIVATE Terra::core Terra::fp)
 ```
 
@@ -34,7 +34,7 @@ Link `Terra::fp` to every target that does floating-point math, so results stay 
 
 ## Test
 
-Tests need Catch2 3.
+Tests need Python 3 and Catch2 3.7.1 or newer in the 3.x series.
 
 ```sh
 cmake --preset dev -DCMAKE_PREFIX_PATH=/path/to/catch2-prefix

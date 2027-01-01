@@ -44,6 +44,10 @@ void set_parallel_worker_limit_for_test(int limit) noexcept {
     g_worker_limit = limit;
 }
 
+int simulated_worker_limit() noexcept {
+    return configured_worker_limit();
+}
+
 bool parallel_capacity_short() noexcept {
     return g_capacity_short;
 }

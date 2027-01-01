@@ -1,4 +1,6 @@
-find_package(Catch2 3 CONFIG REQUIRED)
+# Catch2 3.7.1 standardizes skip code 4 and maps it in catch_discover_tests.
+find_package(Catch2 3.7.1 CONFIG REQUIRED)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 # Build-local reference set for the retained Core fixtures. Recreated from an
 # explicit allowlist so Config records cannot leak into the Core golden check.
@@ -46,6 +48,18 @@ set_tests_properties(golden/parallel/simulated-short PROPERTIES
     ENVIRONMENT "TERRA_TEST_PARALLEL_WORKER_LIMIT=1"
     SKIP_RETURN_CODE 77)
 
+add_test(
+    NAME golden/extended/check
+    COMMAND
+        "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/golden.py"
+        check-extended
+        --exe "$<TARGET_FILE:terra_golden>"
+)
+set_tests_properties(golden/extended/check PROPERTIES
+    LABELS "extended;golden"
+    SKIP_RETURN_CODE 77)
+
 add_executable(terra_tests
     support_test.cpp
     core/version_test.cpp
@@ -85,6 +99,15 @@ catch_discover_tests(terra_tests
     TEST_LIST terra_tests_extended
     PROPERTIES LABELS extended
 )
+
+# Catch2 reports an all-skipped invocation as exit code 4, which CTest treats
+# as skipped for discovered tests and this explicit simulation case.
+add_test(NAME core/parallel/simulated-short
+    COMMAND terra_tests "core/parallel/priority")
+set_tests_properties(core/parallel/simulated-short PROPERTIES
+    LABELS "extended"
+    ENVIRONMENT "TERRA_TEST_PARALLEL_WORKER_LIMIT=0"
+    SKIP_RETURN_CODE 4)
 
 # A fresh process per case keeps global allocator installation isolated.
 add_executable(terra_memory_probe core/memory_probe.cpp)

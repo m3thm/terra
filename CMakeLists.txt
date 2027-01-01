@@ -15,7 +15,7 @@ if(TERRA_CORE_ENABLE_PROFILING)
     list(APPEND VCPKG_MANIFEST_FEATURES profiling)
 endif()
 
-project(TerraCore VERSION 0.1.0 LANGUAGES CXX)
+project(TerraCore VERSION 0.1.1 LANGUAGES CXX)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(TERRA_CORE_WARNINGS_AS_ERRORS "Fail on warnings" OFF)
@@ -31,6 +31,12 @@ include(CMakePackageConfigHelpers)
 include(src/cmake/TerraModule.cmake)
 set_target_properties(terra_fp PROPERTIES EXPORT_NAME fp)
 include(src/cmake/TerraVersion.cmake)
+if(TERRA_CORE_GIT_CHECKOUT)
+    configure_file(
+        "${PROJECT_SOURCE_DIR}/src/cmake/TerraVerifyRevision.cmake"
+        "${PROJECT_BINARY_DIR}/terra_verify_revision_install.cmake"
+        @ONLY)
+endif()
 add_subdirectory(src)
 
 set(terra_cmake_install_dir "${CMAKE_INSTALL_LIBDIR}/cmake/TerraCore")
@@ -44,6 +50,27 @@ write_basic_package_version_file(
     "${PROJECT_BINARY_DIR}/TerraCoreConfigVersion.cmake"
     VERSION "${PROJECT_VERSION}"
     COMPATIBILITY ExactVersion)
+
+if(TERRA_CORE_GIT_CHECKOUT)
+    install(SCRIPT "${PROJECT_BINARY_DIR}/terra_verify_revision_install.cmake")
+endif()
+
+# Reconfiguring updates package metadata even when the archive is still old.
+# Run before any install writes, including for Git-free source distributions.
+install(CODE "
+    set(_archive [==[$<TARGET_FILE:terra_core>]==])
+    set(_revision [==[${TERRA_CORE_REVISION}]==])
+")
+install(CODE [[
+    if(NOT EXISTS "${_archive}" OR NOT EXISTS "${_archive}.revision")
+        message(FATAL_ERROR "Missing Core archive or build stamp. Rebuild terra_core before installing.")
+    endif()
+    file(READ "${_archive}.revision" _built)
+    file(SHA256 "${_archive}" _digest)
+    if(NOT "${_built}" STREQUAL "${_revision} ${_digest}")
+        message(FATAL_ERROR "Stale Core archive. Rebuild terra_core before installing.")
+    endif()
+]])
 
 install(TARGETS terra_core terra_fp
     EXPORT TerraCoreTargets

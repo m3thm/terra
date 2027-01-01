@@ -197,7 +197,7 @@ def main():
     print(f"contracted probe supported: {do_contract}")
 
     def configure_args(build, *, pkg_prefix=prefix, expected=args.revision,
-                       version="0.1.0", extra=()):
+                       version="0.1.1", extra=()):
         return [
             args.cmake,
             "-S", client_src,

@@ -16,4 +16,4 @@ Install a thread-safe allocator before using Terra. Installation can succeed onl
 
 ## Timing and versions
 
-Use steady clock durations only for diagnostics. Tracy is optional. Generator version zero is pre-release and independent of TerraCore package version 0.1.0. See [generator changelog](../generator-changelog.md). Run the unit suite in Debug and Release and the Linux Clang ASan/UBSan preset where available.
+Use steady clock durations only for diagnostics. Tracy is optional. Generator version zero is pre-release and independent of TerraCore package version 0.1.1. See [generator changelog](../generator-changelog.md). Run the unit suite in Debug and Release and the Linux Clang ASan/UBSan preset where available.

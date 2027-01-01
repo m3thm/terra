@@ -37,7 +37,7 @@ to `OFF`; `TERRA_CORE_SANITIZE` accepts `none`, `address`, `undefined`,
 
 ## Tests and local verification
 
-Tests require Catch2 3. Provision it with an external prefix or the opt-in vcpkg manifest
+Tests require Python 3 and Catch2 3.7.1 or later in the 3.x series. Provision it with an external prefix or the opt-in vcpkg manifest
 feature (`tests` uses the existing baseline; benchmark overlay lives at `tests/bench/ports`).
 
 ```sh
@@ -49,6 +49,7 @@ ctest --test-dir build/dev -L extended --no-tests=error --output-on-failure
 python tests/tools/check_layout.py --source . --work /external/layout-work
 python tests/tools/check_determinism.py --source .
 python tests/tools/test_golden.py
+python tests/package/revision.py
 ```
 
 Release acceptance commands, relocated package checks and consumer adoption are in
@@ -68,6 +69,24 @@ cmake --build build/archive --parallel
 Missing, malformed or conflicting identity fails configure. A Git checkout derives the
 revision from `git rev-parse HEAD`; a supplied value must match it.
 
+## Revision tracking and stale builds
+
+In a Git checkout, configure adds the Git directory's `HEAD`, the active symbolic ref path
+and `packed-refs` to `CMAKE_CONFIGURE_DEPENDS`. Commits, branch switches, detached checkouts
+and packed-ref updates therefore refresh the generated revision on the next build.
+
+The `terra_verify_revision` target runs before `terra_core` is built and rejects a stale
+configured revision. Installation runs an independent revision guard before any target,
+header, CMake package file or notice is written, so `cmake --install` from a stale build
+fails without producing a partial package. After changing revisions, reconfigure and rebuild.
+
+The post-build step records the revision and SHA-256 beside each completed archive.
+Installation checks both before copying files. Git-free builds skip Git checks and
+use the supplied `TERRA_CORE_SOURCE_REVISION` for the same archive check.
+If the stamp is missing or the library was replaced, force a clean rebuild with
+`cmake --build build/release --target terra_core --clean-first`.
+`python tests/package/revision.py` exercises these paths in disposable repositories.
+
 ## Tools
 
 - Format with `bash tests/tools/format.sh` (requires `clang-format`).
@@ -81,5 +100,5 @@ revision from `git rev-parse HEAD`; a supplied value must match it.
 
 - Missing Catch2 — configure tests with `-DCMAKE_PREFIX_PATH=<catch2-prefix>`; vcpkg is optional.
 - Missing compiler on Windows — reopen an x64 developer shell and use a fresh build directory.
-- Stale generated revision — delete only the affected build directory and reconfigure.
+- Stale generated revision — reconfigure and rebuild before installation.
 - Do not pass `VCPKG_ROOT` for the ordinary archive build.

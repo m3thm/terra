@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 project(TerraCorePackageClients LANGUAGES CXX)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-set(TERRA_PACKAGE_VERSION "0.1.0" CACHE STRING "Version requested from TerraCore")
+set(TERRA_PACKAGE_VERSION "0.1.1" CACHE STRING "Version requested from TerraCore")
 set(TERRA_PACKAGE_EXPECTED_REVISION "" CACHE STRING "Expected full Core source revision")
 set(TERRA_PACKAGE_PREEXISTING "" CACHE STRING "Optional pre-existing target scenario")
 option(TERRA_PACKAGE_CONFIGURE_ONLY "Stop after package validation" OFF)
