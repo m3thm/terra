@@ -6,18 +6,49 @@ import re
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-HEADER = ROOT / "src/core/include/terra/core/generator_version.h"
+
+def find_root(start):
+    directory = Path(start).resolve()
+    if directory.is_file():
+        directory = directory.parent
+    for candidate in (directory, *directory.parents):
+        if ((candidate / "CMakePresets.json").is_file()
+                and (candidate / "CMakeLists.txt").is_file()
+                and (candidate / "tests").is_dir()):
+            return candidate
+    raise ValueError(f"Cannot locate Terra source root from {start}")
+
+
+def find_header(root):
+    for relative in ("include/terra/core/generator_version.h",
+                     "src/core/include/terra/core/generator_version.h"):
+        path = root / relative
+        if path.is_file():
+            return path
+    raise ValueError(f"Cannot locate generator_version.h under {root}")
+
+
+ROOT = find_root(__file__)
+HEADER = find_header(ROOT)
 LINE = re.compile(rb"([a-z][a-z0-9_]*\.[a-z0-9_.]+)  [0-9a-f]{32}  # [ -~]+\n")
-MATRIX = {f"golden-{os_name}-{cfg}"
-          for os_name in ("ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025", "macos-15")
-          for cfg in ("debug", "release")}
+
 
 def version():
-    m = re.search(r"\bkGeneratorVersion\s*=\s*(\d+)[uU]?\s*;", HEADER.read_text(encoding="utf8"))
+    m = re.search(r"\bkGeneratorVersion\s*=\s*(\d+)[uU]?\s*;",
+                  HEADER.read_text(encoding="utf8"))
     if not m:
         raise ValueError("Cannot read kGeneratorVersion")
     return int(m[1])
+
+
+def reference_folder(v):
+    for relative in (f"tests/data/golden/generator-v{v}",
+                     f"golden/generator-v{v}"):
+        folder = ROOT / relative
+        if folder.is_dir():
+            return folder
+    raise ValueError(f"Cannot locate golden reference folder for v{v}")
+
 
 def parse(data, label):
     result = {}
@@ -33,14 +64,21 @@ def parse(data, label):
         raise ValueError(f"{label}: empty or out of order")
     return result
 
+
 def read_refs(folder):
     result = {}
     for path in sorted(folder.glob("*.txt")):
+        if path.name == "config.txt":
+            # Legacy Config fixture remains in the old tree until C5.
+            continue
         for name, line in parse(path.read_bytes(), path.name).items():
             if name.split(".")[0] != path.stem or name in result:
                 raise ValueError(f"{path}: misplaced or duplicate {name}")
             result[name] = line
+    if not result:
+        raise ValueError(f"{folder}: no committed golden entries")
     return result
+
 
 def difference(a, b, left, right):
     for key in sorted(a.keys() | b.keys()):
@@ -50,28 +88,36 @@ def difference(a, b, left, right):
                     f"{right}: {b.get(key, b'missing')!r}")
     return ""
 
-def compare(folder, refs):
+
+def compare(paths, refs):
     if not refs:
         raise ValueError("No committed golden entries")
-    found = {p.name for p in folder.glob("golden-*") if p.is_dir()}
-    if found != MATRIX:
-        raise ValueError(f"Missing {sorted(MATRIX-found)}, unexpected {sorted(found-MATRIX)}")
-    base = sorted(found)[0]
-    outputs = {}
-    for label in sorted(found):
-        raw = (folder / label / "golden.txt").read_bytes()
-        outputs[label] = parse(raw, label)
+    paths = [Path(path) for path in paths]
+    if not paths:
+        raise ValueError("No local output files supplied")
+    names = set()
+    for path in paths:
+        if path.name in names:
+            raise ValueError(f"Duplicate local output name: {path.name}")
+        names.add(path.name)
     issues = []
-    for label in sorted(found):
-        issue = difference(outputs[base], outputs[label], base, label)
+    for path in paths:
+        if not path.is_file():
+            issues.append(f"Missing local output file: {path}")
+            continue
+        try:
+            output = parse(path.read_bytes(), str(path))
+        except ValueError as exc:
+            issues.append(str(exc))
+            continue
+        issue = difference(refs, output, "committed", path.name)
         if issue:
             issues.append(issue)
-    issue = difference(refs, outputs[base], "committed", base)
-    if issue:
-        issues.append(issue)
     if issues:
         raise ValueError("\n".join(issues))
-    print(f"PASS: {len(found)} builds match the committed baseline (byte for byte, entries = {len(refs)}).")
+    print(f"PASS: {len(paths)} local output(s) match the committed baseline "
+          f"(byte for byte, entries = {len(refs)}).")
+
 
 def run(exe, mode, v):
     exe = str(exe.resolve())
@@ -80,6 +126,7 @@ def run(exe, mode, v):
         raise ValueError("Stale binary: rebuild terra_golden")
     raw = subprocess.check_output([exe], env={**os.environ, "TERRA_GOLDEN_MODE": mode})
     return parse(raw, exe)
+
 
 def update(folder, old, new, reason, v):
     if not reason.strip() or len(reason.splitlines()) != 1:
@@ -104,6 +151,7 @@ def update(folder, old, new, reason, v):
     log.write_bytes((history + f"\n\n### Golden update · {decision}\n\n{reason.strip()}\n").encode())
     print(f"Updated {folder}. Review the golden files and changelog together.")
 
+
 def main():
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="cmd", required=True)
@@ -115,14 +163,15 @@ def main():
         sub.add_argument("--exe", type=Path, default=ROOT / "build" / default)
         if cmd == "update":
             sub.add_argument("--reason", required=True)
-    commands.add_parser("compare").add_argument("directory", type=Path)
+    compare_parser = commands.add_parser("compare")
+    compare_parser.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args()
     v = version()
-    folder = ROOT / "golden" / f"generator-v{v}"
-    refs = read_refs(folder)
     if args.cmd == "compare":
-        compare(args.directory, refs)
+        compare(args.files, read_refs(reference_folder(v)))
         return
+    folder = reference_folder(v)
+    refs = read_refs(folder)
     actual = run(args.exe, "print" if args.cmd == "check" else "update", v)
     if args.cmd == "update":
         update(folder, refs, actual, args.reason, v)
@@ -131,6 +180,7 @@ def main():
         if issue:
             raise ValueError(issue)
         print(f"PASS: generator v{v}, matched entries = {len(actual)}.")
+
 
 if __name__ == "__main__":
     try:

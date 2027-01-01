@@ -5,7 +5,9 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <sstream>
+#include <string>
 #if defined(_WIN32)
 #include <fcntl.h>
 #include <io.h>
@@ -14,7 +16,15 @@
 namespace fs = std::filesystem;
 using Lines = std::map<std::string, std::string>;
 
+namespace terra::test {
+bool parallel_capacity_short() noexcept;
+} // namespace terra::test
+
 namespace {
+constexpr int kCapacityUnavailable = 77;
+const std::set<std::string> kReferenceFiles{
+    "algebra.txt", "hash.txt", "math.txt", "parallel.txt", "rng.txt"};
+
 std::string mode_from_env() {
 #if defined(_MSC_VER)
     char* value = nullptr;
@@ -29,6 +39,12 @@ std::string mode_from_env() {
     return value ? value : "check";
 #endif
 }
+
+bool known_suite(const std::string& suite) {
+    return suite == "all" || suite == "algebra" || suite == "hash" ||
+           suite == "math" || suite == "parallel" || suite == "rng";
+}
+
 bool check(const Lines& lines) {
     const auto dir =
         fs::path(TERRA_GOLDEN_ROOT) / ("generator-v" + std::to_string(terra::kGeneratorVersion));
@@ -53,7 +69,7 @@ bool check(const Lines& lines) {
     fs::directory_iterator it(dir, ec), end;
     for (; !ec && it != end; it.increment(ec)) {
         const auto path = it->path();
-        if (path.extension() == ".txt" && !files.contains(path.filename().string())) {
+        if (path.extension() == ".txt" && !kReferenceFiles.contains(path.filename().string())) {
             std::fprintf(stderr, "Unexpected reference: %s\n", path.filename().string().c_str());
             return false;
         }
@@ -63,39 +79,88 @@ bool check(const Lines& lines) {
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc > 2)
-        return 2;
-    const std::string arg = argc == 2 ? argv[1] : "";
+    const std::string arg = argc >= 2 ? argv[1] : "";
     if (arg == "--generator-version") {
+        if (argc != 2)
+            return 2;
         std::printf("%u\n", static_cast<unsigned>(terra::kGeneratorVersion));
         return 0;
     }
-    const auto mode = argc == 1                                  ? mode_from_env()
-                      : (arg == "--print" || arg == "--nightly") ? "print"
-                      : arg == "--check"                         ? "check"
-                                                                 : "invalid";
+
+    std::string mode;
+    std::string suite = "all";
+    bool nightly = false;
+    if (argc == 1) {
+        mode = mode_from_env();
+    } else if (arg == "--print") {
+        if (argc != 2)
+            return 2;
+        mode = "print";
+    } else if (arg == "--nightly") {
+        if (argc != 2)
+            return 2;
+        mode = "print";
+        nightly = true;
+    } else if (arg == "--check") {
+        if (argc > 3)
+            return 2;
+        mode = "check";
+        if (argc == 3)
+            suite = argv[2];
+        if (!known_suite(suite)) {
+            std::fprintf(stderr, "Unknown check suite: %s\n", suite.c_str());
+            return 2;
+        }
+    } else {
+        mode = "invalid";
+    }
     if (mode != "check" && mode != "print" && mode != "update") {
         std::fprintf(stderr, "Expected --check, --nightly or --print\n");
         return 2;
     }
+
+    const bool printing = mode == "print" || mode == "update";
+    const bool all_areas = printing || suite == "all";
+    auto wants = [&](const char* area) { return all_areas || suite == area; };
+
     Lines lines;
-    for (const auto run :
-         {terra::test::algebra_sweep, terra::test::hash_sweep, terra::test::counter_sweep,
-          terra::test::helpers_sweep, terra::test::parallel_sweep, terra::test::splitmix_sweep,
-          terra::test::xoshiro_sweep}) {
-        auto line = run();
+    bool failed = false;
+    auto add = [&](const std::string& line) {
         const auto pos = line.find("  ");
         if (line.empty() || pos == std::string::npos ||
             !lines.emplace(line.substr(0, pos), line).second) {
-            std::fprintf(stderr, "Failed or duplicate golden case\n");
-            return 1;
+            failed = true;
         }
+    };
+
+    if (wants("algebra"))
+        add(terra::test::algebra_sweep());
+    if (wants("hash"))
+        add(terra::test::hash_sweep());
+    if (wants("math")) {
+        for (const auto& line : terra::test::math_sweeps(nightly))
+            add(line);
     }
-    for (const auto& line : terra::test::math_sweeps(arg == "--nightly")) {
-        const auto pos = line.find("  ");
-        if (pos == std::string::npos || !lines.emplace(line.substr(0, pos), line).second)
-            return 1;
+    if (wants("parallel")) {
+        const auto line = terra::test::parallel_sweep();
+        if (line.empty() && terra::test::parallel_capacity_short()) {
+            std::fprintf(stderr,
+                         "Golden parallel reference unavailable: worker capacity insufficient\n");
+            return kCapacityUnavailable;
+        }
+        add(line);
     }
+    if (wants("rng")) {
+        add(terra::test::counter_sweep());
+        add(terra::test::helpers_sweep());
+        add(terra::test::splitmix_sweep());
+        add(terra::test::xoshiro_sweep());
+    }
+    if (failed) {
+        std::fprintf(stderr, "Failed or duplicate golden case\n");
+        return 1;
+    }
+
     if (mode == "check")
         return check(lines) ? 0 : 1;
 #if defined(_WIN32)

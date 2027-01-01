@@ -66,12 +66,14 @@ TEST_CASE("core/bytes/canonical", "[unit]") {
     w.put_f64(-0.0);
     w.put_f64(0.0);
     w.put_f32(-0.0f);
+    w.put_f32(0.0f);
     ByteReader r(w.bytes());
     CHECK(r.get_u64().value() == 0x7ff8000000000000ULL);
     CHECK(r.get_u32().value() == 0x7fc00000U);
     CHECK(r.get_u64().value() == 0x8000000000000000ULL);
     CHECK(r.get_u64().value() == 0);
     CHECK(r.get_u32().value() == 0x80000000U);
+    CHECK(r.get_u32().value() == 0x00000000U);
 }
 TEST_CASE("core/bytes/malformed", "[unit]") {
     ByteWriter w;

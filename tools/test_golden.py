@@ -5,7 +5,9 @@ from pathlib import Path
 from unittest.mock import patch
 import golden as g
 
-LINE = b"demo.case  " + b"1"*32 + b"  # fixture\n"
+LINE = b"demo.case  " + b"1" * 32 + b"  # fixture\n"
+CHANGED = b"demo.case  " + b"2" * 32 + b"  # fixture\n"
+
 
 class GoldenTests(unittest.TestCase):
     def setUp(self):
@@ -15,24 +17,91 @@ class GoldenTests(unittest.TestCase):
         self.refs = g.parse(LINE, "fixture")
 
     def test_invalid(self):
-        for data in (b"", LINE+LINE, LINE.rstrip(), LINE.replace(b"\n", b"\r\n"),
-                     LINE.replace(b"1", b"X"), LINE+LINE.replace(b"demo", b"abc")):
+        for data in (b"", LINE + LINE, LINE.rstrip(),
+                     LINE.replace(b"\n", b"\r\n"),
+                     LINE.replace(b"1", b"X"),
+                     LINE + LINE.replace(b"demo", b"abc")):
             with self.assertRaises(ValueError):
                 g.parse(data, "bad")
 
-    def test_matrix(self):
-        with self.assertRaisesRegex(ValueError, "Missing"):
-            g.compare(self.root, self.refs)
-        for name in sorted(g.MATRIX):
-            path = self.root / name / "golden.txt"
-            path.parent.mkdir()
-            path.write_bytes(LINE)
-        g.compare(self.root, self.refs)
-        with self.assertRaisesRegex(ValueError, "committed"):
-            g.compare(self.root, g.parse(LINE.replace(b"1", b"2"), "other"))
-        path.write_bytes(LINE.replace(b"1", b"3"))
+    def test_compare_local_files(self):
+        first = self.root / "first.txt"
+        second = self.root / "second.txt"
+        first.write_bytes(LINE)
+        second.write_bytes(LINE)
+        before = {first: first.read_bytes(), second: second.read_bytes()}
+
+        g.compare([first], self.refs)
+        g.compare([first, second], self.refs)
+        self.assertEqual(first.read_bytes(), before[first])
+        self.assertEqual(second.read_bytes(), before[second])
+
+        bad = self.root / "bad.txt"
+        bad.write_bytes(CHANGED)
         with self.assertRaisesRegex(ValueError, "first difference at demo.case"):
-            g.compare(self.root, self.refs)
+            g.compare([first, bad], self.refs)
+        self.assertEqual(bad.read_bytes(), CHANGED)
+
+        with self.assertRaisesRegex(ValueError, "No local output files"):
+            g.compare([], self.refs)
+        with self.assertRaisesRegex(ValueError, "Missing local output file"):
+            g.compare([self.root / "missing.txt"], self.refs)
+
+        one = self.root / "one"
+        two = self.root / "two"
+        one.mkdir()
+        two.mkdir()
+        a = one / "same.txt"
+        b = two / "same.txt"
+        a.write_bytes(LINE)
+        b.write_bytes(LINE)
+        with self.assertRaisesRegex(ValueError, "Duplicate local output name"):
+            g.compare([a, b], self.refs)
+
+        malformed = self.root / "malformed.txt"
+        malformed.write_bytes(LINE.rstrip())
+        with self.assertRaisesRegex(ValueError, "invalid format"):
+            g.compare([malformed], self.refs)
+
+    def test_discovery(self):
+        root = self.root / "project"
+        (root / "tests/tools").mkdir(parents=True)
+        (root / "CMakePresets.json").write_text("{}", encoding="utf8")
+        (root / "CMakeLists.txt").write_text("", encoding="utf8")
+        script = root / "tests/tools/golden.py"
+        script.write_text("", encoding="utf8")
+        self.assertEqual(g.find_root(script), root.resolve())
+
+        old = root / "src/core/include/terra/core/generator_version.h"
+        old.parent.mkdir(parents=True)
+        old.write_text("", encoding="utf8")
+        self.assertEqual(g.find_header(root), old)
+
+        new = root / "include/terra/core/generator_version.h"
+        new.parent.mkdir(parents=True)
+        new.write_text("", encoding="utf8")
+        self.assertEqual(g.find_header(root), new)
+
+    def test_read_refs_ignores_legacy_config(self):
+        folder = self.root / "golden"
+        folder.mkdir()
+        (folder / "demo.txt").write_bytes(LINE)
+        (folder / "config.txt").write_bytes(
+            b"config.canonical  " + b"0" * 32 + b"  # legacy config\n")
+        self.assertEqual(g.read_refs(folder), self.refs)
+
+    def test_check_does_not_rewrite(self):
+        folder = self.root / "golden/generator-v0"
+        folder.mkdir(parents=True)
+        (folder / "demo.txt").write_bytes(LINE)
+        before = (folder / "demo.txt").read_bytes()
+        with patch.object(g, "ROOT", self.root), \
+                patch.object(g, "reference_folder", return_value=folder), \
+                patch.object(g, "version", return_value=0), \
+                patch.object(g, "run", return_value=self.refs), \
+                patch.object(g.sys, "argv", ["golden.py", "check"]):
+            g.main()
+        self.assertEqual((folder / "demo.txt").read_bytes(), before)
 
     def test_update(self):
         folder = self.root / "golden/generator-v0"
@@ -51,7 +120,8 @@ class GoldenTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 g.update(folder, self.refs, {}, "missing", 0)
             with self.assertRaises(ValueError):
-                g.update(folder, self.refs, g.parse(LINE.replace(b"1", b"2"), "other"), "edit", 1)
+                g.update(folder, self.refs, g.parse(CHANGED, "other"), "edit", 1)
+
 
 if __name__ == "__main__":
     unittest.main()
