@@ -27,9 +27,11 @@ class ByteWriter {
   public:
     explicit ByteWriter(ByteForm form = ByteForm::Raw) : form_(form) {}
 
-    std::span<const std::byte> bytes() const noexcept {
+    std::span<const std::byte> bytes() const & noexcept {
         return data_;
     }
+    std::span<const std::byte> bytes() && = delete;
+    std::span<const std::byte> bytes() const && = delete;
 
     void put_bytes(std::span<const std::byte> input) {
         if (input.empty())

@@ -52,6 +52,7 @@ add_executable(terra_tests
     core/fp_env_test.cpp
     core/utilities_test.cpp
     core/bytes_test.cpp
+    core/borrow_test.cpp
     core/hash_test.cpp
     core/rng_test.cpp
     core/math_test.cpp

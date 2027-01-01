@@ -80,7 +80,8 @@ TEST_CASE("core/memory/buffer_and_arena", "[unit]") {
     const auto b = std::move(a);
     CHECK(b.span()[0] == 17);
     CHECK(reinterpret_cast<std::uintptr_t>(b.span().data()) % 64 == 0);
-    CHECK(Buffer<int>(0).span().empty());
+    Buffer<int> empty(0);
+    CHECK(empty.span().empty());
     CHECK_FALSE(set_allocator(default_allocator()));
     Arena arena(128);
     auto* first = arena.allocate(1);

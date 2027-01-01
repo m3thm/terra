@@ -1,7 +1,9 @@
 #pragma once
+#include <concepts>
 #include <cstdint>
 #include <cstdlib>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -37,21 +39,30 @@ template <class T> class [[nodiscard]] Result {
     explicit operator bool() const noexcept {
         return has_value();
     }
-    T& value() noexcept {
+    T& value() & noexcept {
         if (!has_value())
             std::abort();
         return std::get<0>(data_);
     }
-    const T& value() const noexcept {
+    const T& value() const & noexcept {
         if (!has_value())
             std::abort();
         return std::get<0>(data_);
     }
-    const Error& error() const noexcept {
+    T value() && noexcept(std::is_nothrow_move_constructible_v<T>)
+        requires std::move_constructible<T> {
+        if (!has_value())
+            std::abort();
+        return std::move(std::get<0>(data_));
+    }
+    const T& value() const && = delete;
+    const Error& error() const & noexcept {
         if (data_.index() != 1)
             std::abort();
         return std::get<1>(data_);
     }
+    const Error& error() && = delete;
+    const Error& error() const && = delete;
 };
 
 template <> class [[nodiscard]] Result<void> {
@@ -66,11 +77,13 @@ template <> class [[nodiscard]] Result<void> {
     explicit operator bool() const noexcept {
         return has_value();
     }
-    const Error& error() const noexcept {
+    const Error& error() const & noexcept {
         if (has_value())
             std::abort();
         return error_;
     }
+    const Error& error() && = delete;
+    const Error& error() const && = delete;
 };
 } // namespace terra
 

@@ -59,12 +59,14 @@ template <class T> class Buffer {
     explicit Buffer(std::size_t n) noexcept : data_(checked(n)) {}
     Buffer(Buffer&&) noexcept = default;
     Buffer& operator=(Buffer&&) noexcept = default;
-    std::span<T> span() noexcept {
+    std::span<T> span() & noexcept {
         return data_;
     }
-    std::span<const T> span() const noexcept {
+    std::span<const T> span() const & noexcept {
         return data_;
     }
+    std::span<T> span() && = delete;
+    std::span<const T> span() const && = delete;
 };
 
 class Arena {
