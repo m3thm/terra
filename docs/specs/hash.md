@@ -4,7 +4,7 @@ Internal entry point terra/core/hash.h. Arithmetic wraps modulo 2⁶⁴. Apply t
 
 Use unseeded XXH3-128 v0.8.3 over canonical bytes. Display high then low halves as 32 lowercase hex digits. Streaming digest is repeatable, reset clears the state, and chunk boundaries do not affect the result.
 
-Linux x64 GCC 14 verification on the fixed corpus measured maximum mix64 flip deviation 880/262144, chi-square 212.941 and 239.301 on 512² and 64³ cells, and zero duplicate hashes within each block. The high-byte normalized neighbor moment was below 0.01 in absolute value on every tested axis. See golden/generator-v0/hash.txt for the sweep. Performance benchmarks begin in F4.
+Linux x64 GCC 14 verification on the fixed corpus measured maximum mix64 flip deviation 880/262144, chi-square 212.941 and 239.301 on 512² and 64³ cells, and zero duplicate hashes within each block. The high-byte normalized neighbor moment was below 0.01 in absolute value on every tested axis. See tests/data/golden/generator-v0/hash.txt for the sweep. Performance benchmarks begin in F4.
 
 ## Performance baseline — F4
 

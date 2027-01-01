@@ -53,7 +53,7 @@ must fit memory. A reduction always finishes. There is no cancellation overload.
 
 For fixed input, grain, deterministic map and combine, results are independent of worker
 count and finish order. Grain and expression order are part of any generation algorithm
-using this primitive. Review changes to either under ADR-0011.
+using this primitive. Review changes to either under [ADR-0011](../history/decisions/ADR-0011-generator-versioning.md).
 
 ## Measurements
 
@@ -72,8 +72,8 @@ Local Linux x64, AMD EPYC 9V74 virtual environment, GCC 14.2 Release, Google Ben
 
 The dispatch and block measurements meet the 20 and 1 microsecond targets here.
 Seven workers gave about 4.57x over inline. Physical-core scaling remains unverified
-on dedicated hardware. Default CI measures correctness. Timing is informational.
+on dedicated hardware. Local verification measures correctness. Timing is informational.
 
 The determinism test compares 2,048 inputs per worker count to an independently compacted
 tree at bit precision. The parallel.blocks record covers five counts, four grains and
-4,099 values each. Record updates require review of both normal and nightly output.
+4,099 values each. Record updates require review of both regular and extended output.
