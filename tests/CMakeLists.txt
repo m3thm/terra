@@ -102,3 +102,19 @@ foreach(mode IN ITEMS default-first custom-first)
     add_test(NAME core/allocator/${mode} COMMAND terra_allocator_startup ${mode})
     set_tests_properties(core/allocator/${mode} PROPERTIES LABELS quick)
 endforeach()
+
+add_executable(terra_result_probe core/result_probe.cpp)
+terra_settings(terra_result_probe)
+target_link_libraries(terra_result_probe PRIVATE Terra::core)
+foreach(mode IN ITEMS
+    codes
+    success
+    propagate
+    invalid-value-ok
+    invalid-value-ok-message
+    invalid-void-ok
+    invalid-void-ok-message
+)
+    add_test(NAME core/result/${mode} COMMAND terra_result_probe ${mode})
+    set_tests_properties(core/result/${mode} PROPERTIES LABELS quick)
+endforeach()

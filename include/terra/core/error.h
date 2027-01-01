@@ -32,7 +32,10 @@ template <class T> class [[nodiscard]] Result {
 
   public:
     Result(T value) : data_(std::move(value)) {}
-    Result(Error e) : data_(std::move(e)) {}
+    Result(Error e) : data_(std::move(e)) {
+        if (std::get<1>(data_).code == ErrorCode::Ok)
+            std::abort();
+    }
     bool has_value() const noexcept {
         return data_.index() == 0;
     }
@@ -70,7 +73,10 @@ template <> class [[nodiscard]] Result<void> {
 
   public:
     Result() = default;
-    Result(Error e) : error_(std::move(e)) {}
+    Result(Error e) : error_(std::move(e)) {
+        if (error_.code == ErrorCode::Ok)
+            std::abort();
+    }
     bool has_value() const noexcept {
         return error_.code == ErrorCode::Ok;
     }
