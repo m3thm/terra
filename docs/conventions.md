@@ -1,6 +1,6 @@
 # Conventions
 
-Apply these conventions through `clang-format`, `clang-tidy` and review.
+Apply these conventions through `clang-format` and review.
 
 ## 6.1 Naming and style
 

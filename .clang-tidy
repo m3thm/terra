@@ -1,2 +1,0 @@
-Checks: '-*,bugprone-*,performance-*,modernize-use-nullptr,readability-braces-around-statements,cppcoreguidelines-owning-memory'
-HeaderFilterRegex: '.*include/terra/core/.*'
