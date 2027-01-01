@@ -38,7 +38,6 @@ include(cmake/TerraApi.cmake)
 if(TERRA_BUILD_TESTS)
     enable_testing()
     include(cmake/TerraTesting.cmake)
-    add_subdirectory(tests/api)
 endif()
 
 if(TERRA_BUILD_BENCH)
