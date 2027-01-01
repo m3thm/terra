@@ -62,6 +62,7 @@ add_executable(terra_tests
 )
 
 terra_settings(terra_tests)
+target_include_directories(terra_tests PRIVATE "${PROJECT_BINARY_DIR}/generated")
 target_compile_definitions(terra_tests PRIVATE TERRA_ULP_FILE="${PROJECT_SOURCE_DIR}/tests/data/math.bin")
 
 target_link_libraries(terra_tests PRIVATE
