@@ -3,11 +3,60 @@ set(TERRA_CORE_SOURCE_REVISION "" CACHE STRING
 
 set(_terra_git_sha "")
 set(_terra_git_description "")
+set(TERRA_CORE_GIT_CHECKOUT OFF)
 find_package(Git QUIET)
 if(EXISTS "${PROJECT_SOURCE_DIR}/.git" AND NOT Git_FOUND)
     message(FATAL_ERROR "Git checkout requires Git to validate source identity")
 endif()
 if(Git_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/.git")
+    set(TERRA_CORE_GIT_CHECKOUT ON)
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" rev-parse --absolute-git-dir
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+        OUTPUT_VARIABLE _terra_git_dir
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        COMMAND_ERROR_IS_FATAL ANY)
+    set_property(DIRECTORY APPEND PROPERTY
+        CMAKE_CONFIGURE_DEPENDS
+        "${_terra_git_dir}/HEAD")
+
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" symbolic-ref -q HEAD
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+        OUTPUT_VARIABLE _terra_git_ref
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET
+        RESULT_VARIABLE _terra_symbolic_status)
+    if(_terra_symbolic_status EQUAL 0)
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" rev-parse
+                --path-format=absolute
+                --git-path "${_terra_git_ref}"
+            WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+            OUTPUT_VARIABLE _terra_ref_path
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            COMMAND_ERROR_IS_FATAL ANY)
+        if(EXISTS "${_terra_ref_path}")
+            set_property(DIRECTORY APPEND PROPERTY
+                CMAKE_CONFIGURE_DEPENDS
+                "${_terra_ref_path}")
+        endif()
+    endif()
+
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" rev-parse
+            --path-format=absolute
+            --git-path packed-refs
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+        OUTPUT_VARIABLE _terra_packed_refs
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        COMMAND_ERROR_IS_FATAL ANY)
+    if(EXISTS "${_terra_packed_refs}")
+        set_property(DIRECTORY APPEND PROPERTY
+            CMAKE_CONFIGURE_DEPENDS
+            "${_terra_packed_refs}")
+    endif()
+
     execute_process(
         COMMAND "${GIT_EXECUTABLE}" rev-parse HEAD
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"

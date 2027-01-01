@@ -23,6 +23,17 @@ add_library(terra_core STATIC
     ${terra_math_ports})
 add_library(Terra::core ALIAS terra_core)
 
+if(TERRA_CORE_GIT_CHECKOUT)
+    add_custom_target(terra_verify_revision
+        COMMAND "${CMAKE_COMMAND}"
+            "-DGIT_EXECUTABLE=${GIT_EXECUTABLE}"
+            "-DTERRA_SOURCE_DIR=${PROJECT_SOURCE_DIR}"
+            "-DTERRA_EXPECTED_REVISION=${TERRA_CORE_REVISION}"
+            -P "${PROJECT_SOURCE_DIR}/src/cmake/TerraVerifyRevision.cmake"
+        VERBATIM)
+    add_dependencies(terra_core terra_verify_revision)
+endif()
+
 terra_settings(terra_core)
 target_include_directories(terra_core
     PUBLIC

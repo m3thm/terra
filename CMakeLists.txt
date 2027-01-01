@@ -31,6 +31,12 @@ include(CMakePackageConfigHelpers)
 include(src/cmake/TerraModule.cmake)
 set_target_properties(terra_fp PROPERTIES EXPORT_NAME fp)
 include(src/cmake/TerraVersion.cmake)
+if(TERRA_CORE_GIT_CHECKOUT)
+    configure_file(
+        "${PROJECT_SOURCE_DIR}/src/cmake/TerraVerifyRevision.cmake"
+        "${PROJECT_BINARY_DIR}/terra_verify_revision_install.cmake"
+        @ONLY)
+endif()
 add_subdirectory(src)
 
 set(terra_cmake_install_dir "${CMAKE_INSTALL_LIBDIR}/cmake/TerraCore")
@@ -44,6 +50,10 @@ write_basic_package_version_file(
     "${PROJECT_BINARY_DIR}/TerraCoreConfigVersion.cmake"
     VERSION "${PROJECT_VERSION}"
     COMPATIBILITY ExactVersion)
+
+if(TERRA_CORE_GIT_CHECKOUT)
+    install(SCRIPT "${PROJECT_BINARY_DIR}/terra_verify_revision_install.cmake")
+endif()
 
 install(TARGETS terra_core terra_fp
     EXPORT TerraCoreTargets
