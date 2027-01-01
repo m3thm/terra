@@ -55,6 +55,23 @@ if(TERRA_CORE_GIT_CHECKOUT)
     install(SCRIPT "${PROJECT_BINARY_DIR}/terra_verify_revision_install.cmake")
 endif()
 
+# Reconfiguring updates package metadata even when the archive is still old.
+# Run before any install writes, including for Git-free source distributions.
+install(CODE "
+    set(_archive [==[$<TARGET_FILE:terra_core>]==])
+    set(_revision [==[${TERRA_CORE_REVISION}]==])
+")
+install(CODE [[
+    if(NOT EXISTS "${_archive}" OR NOT EXISTS "${_archive}.revision")
+        message(FATAL_ERROR "Missing Core archive or build stamp. Rebuild terra_core before installing.")
+    endif()
+    file(READ "${_archive}.revision" _built)
+    file(SHA256 "${_archive}" _digest)
+    if(NOT "${_built}" STREQUAL "${_revision} ${_digest}")
+        message(FATAL_ERROR "Stale Core archive. Rebuild terra_core before installing.")
+    endif()
+]])
+
 install(TARGETS terra_core terra_fp
     EXPORT TerraCoreTargets
     ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"

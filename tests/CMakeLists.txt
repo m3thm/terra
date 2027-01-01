@@ -1,4 +1,5 @@
-find_package(Catch2 3 CONFIG REQUIRED)
+# Catch2 3.7.1 standardizes skip code 4 and maps it in catch_discover_tests.
+find_package(Catch2 3.7.1 CONFIG REQUIRED)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 # Build-local reference set for the retained Core fixtures. Recreated from an

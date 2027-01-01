@@ -6,7 +6,7 @@ TerraCore 0.1.1 is the current candidate on `fix/stale-git-rev`, building on the
 
 ## Release acceptance from a fresh checkout
 
-Use absolute paths `SRC` for a clean candidate checkout, `WORK` for a new external directory, and `CATCH_PREFIX` for a locally provisioned Catch2 3 package. No vcpkg toolchain is needed for the basic archive build.
+Use absolute paths `SRC` for a clean candidate checkout, `WORK` for a new external directory, and `CATCH_PREFIX` for a locally provisioned Catch2 3.x package (minimum 3.7.1). No vcpkg toolchain is needed for the basic archive build.
 
 ```sh
 cmake -S "$SRC" -B "$WORK/lib" -DCMAKE_BUILD_TYPE=Release -DTERRA_CORE_BUILD_TESTS=OFF
@@ -24,6 +24,7 @@ do
 done
 ctest --test-dir "$WORK/Release" -L extended --no-tests=error --output-on-failure
 python3 "$SRC/tests/package/revision.py"
+python3 "$SRC/tests/package/catch_contract.py"
 python3 "$SRC/tests/tools/check_layout.py" --source "$SRC" --work "$WORK/layout"
 ```
 

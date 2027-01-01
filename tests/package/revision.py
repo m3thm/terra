@@ -184,6 +184,7 @@ def main():
         install_build = root / "build-install"
         require_configure(cmake, repo, install_build, "stale install setup")
         require_revision(install_build, commit3, "stale install setup revision")
+        run([cmake, "--build", install_build, "--target", "terra_core"])
         commit4 = commit_readme(git, repo, "Stale install commit")
         stale_prefix = root / "stale-prefix"
         result = run([
@@ -197,6 +198,40 @@ def main():
         if stale_prefix.exists() and any(stale_prefix.rglob("*")):
             fail("stale install wrote package files before rejecting")
         print("PASS stale install rejected before writing files")
+
+        # Refresh only package metadata. The static archive still belongs to commit3.
+        require_configure(cmake, repo, install_build, "configure without rebuild")
+        require_revision(install_build, commit4, "new package metadata")
+        install = [cmake, "--install", install_build, "--prefix", stale_prefix]
+
+        def expect_rejection(message):
+            result = run(install, check=False)
+            if result.returncode == 0 or message not in result.stdout:
+                print(result.stdout)
+                fail(f"expected install rejection: {message}")
+            if any(path.is_file() for path in stale_prefix.rglob("*")):
+                fail("rejected install wrote package files")
+
+        expect_rejection("Stale Core archive")
+        run([cmake, "--build", install_build, "--target", "terra_core"])
+        stamp, = (install_build / "src").glob("*.revision")
+        saved = stamp.read_bytes()
+        stamp.unlink()
+        expect_rejection("Missing Core archive or build stamp")
+        stamp.write_bytes(saved)
+        archive = stamp.with_suffix("")
+        original = archive.read_bytes()
+        archive.write_bytes(original + b"changed")
+        expect_rejection("Stale Core archive")
+        archive.write_bytes(original)
+        run(install)
+        targets, = stale_prefix.rglob("TerraCoreTargets.cmake")
+        if commit4 not in targets.read_text(encoding="utf-8"):
+            fail("rebuilt install exported the wrong revision")
+        installed, = stale_prefix.rglob(archive.name)
+        if installed.read_bytes() != original:
+            fail("installed library differs from the rebuilt archive")
+        print("PASS stale, missing and altered builds rejected, rebuilt install verified")
 
         archive_source = root / "archive-src"
         copy_source(source, archive_source)

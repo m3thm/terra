@@ -1,5 +1,9 @@
 # Testing Terra Core
 
+Catch2 3.7.1 or later in the 3.x series provides exit code 4 and CTest skip handling.
+Run `python tests/package/catch_contract.py` from a Git checkout to check package
+selection using local 3.7.0 and 3.7.1 configuration fixtures. This requires Ninja.
+
 Use the `dev` preset for Debug tests and the `release` preset for the library archive.
 CTest labels are `quick`, `extended` and `golden`; `golden` marks the independent
 reference comparisons. Catch2 cases use `module/area/case` names.

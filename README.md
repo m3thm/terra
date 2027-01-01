@@ -34,7 +34,7 @@ Link `Terra::fp` to every target that does floating-point math, so results stay 
 
 ## Test
 
-Tests need Catch2 3.
+Tests need Python 3 and Catch2 3.7.1 or newer in the 3.x series.
 
 ```sh
 cmake --preset dev -DCMAKE_PREFIX_PATH=/path/to/catch2-prefix

@@ -34,6 +34,14 @@ if(TERRA_CORE_GIT_CHECKOUT)
     add_dependencies(terra_core terra_verify_revision)
 endif()
 
+# Record only completed archives. The target path selects the build configuration.
+add_custom_command(TARGET terra_core POST_BUILD
+    COMMAND "${CMAKE_COMMAND}"
+        "-Darchive=$<TARGET_FILE:terra_core>"
+        "-Drevision=${TERRA_CORE_REVISION}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/TerraRecordBuild.cmake"
+    VERBATIM)
+
 terra_settings(terra_core)
 target_include_directories(terra_core
     PUBLIC

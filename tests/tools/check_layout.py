@@ -24,7 +24,7 @@ EXPECTED_DETMATH_CPP = {
 EXPECTED_DETMATH_HEADERS = {"exp_data.h", "log2_data.h", "log_data.h", "pow_data.h", "port.h"}
 EXPECTED_CMAKE = {
     "TerraCoreConfig.cmake.in", "TerraFpFlags.cmake", "TerraModule.cmake",
-    "TerraVerifyRevision.cmake", "TerraVersion.cmake", "TerraWarnings.cmake",
+    "TerraVerifyRevision.cmake", "TerraRecordBuild.cmake", "TerraVersion.cmake", "TerraWarnings.cmake",
     "version.h.in",
 }
 EXPECTED_FIXTURES = {

@@ -37,7 +37,7 @@ to `OFF`; `TERRA_CORE_SANITIZE` accepts `none`, `address`, `undefined`,
 
 ## Tests and local verification
 
-Tests require Catch2 3. Provision it with an external prefix or the opt-in vcpkg manifest
+Tests require Python 3 and Catch2 3.7.1 or later in the 3.x series. Provision it with an external prefix or the opt-in vcpkg manifest
 feature (`tests` uses the existing baseline; benchmark overlay lives at `tests/bench/ports`).
 
 ```sh
@@ -78,8 +78,13 @@ and packed-ref updates therefore refresh the generated revision on the next buil
 The `terra_verify_revision` target runs before `terra_core` is built and rejects a stale
 configured revision. Installation runs an independent revision guard before any target,
 header, CMake package file or notice is written, so `cmake --install` from a stale build
-fails without producing a partial package. Re-run configure when the revision changes.
-Git-free archives skip both guards and rely on the supplied `TERRA_CORE_SOURCE_REVISION`.
+fails without producing a partial package. After changing revisions, reconfigure and rebuild.
+
+The post-build step records the revision and SHA-256 beside each completed archive.
+Installation checks both before copying files. Git-free builds skip Git checks and
+use the supplied `TERRA_CORE_SOURCE_REVISION` for the same archive check.
+If the stamp is missing or the library was replaced, force a clean rebuild with
+`cmake --build build/release --target terra_core --clean-first`.
 `python tests/package/revision.py` exercises these paths in disposable repositories.
 
 ## Tools
@@ -95,7 +100,5 @@ Git-free archives skip both guards and rely on the supplied `TERRA_CORE_SOURCE_R
 
 - Missing Catch2 — configure tests with `-DCMAKE_PREFIX_PATH=<catch2-prefix>`; vcpkg is optional.
 - Missing compiler on Windows — reopen an x64 developer shell and use a fresh build directory.
-- Stale generated revision — reconfigure the affected build directory; direct install is
-  rejected before writing files until it is refreshed. Deleting the build directory remains
-  a fallback.
+- Stale generated revision — reconfigure and rebuild before installation.
 - Do not pass `VCPKG_ROOT` for the ordinary archive build.
