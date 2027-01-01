@@ -1,4 +1,5 @@
 find_package(Catch2 3 CONFIG REQUIRED)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 # Build-local reference set for the retained Core fixtures. Recreated from an
 # explicit allowlist so Config records cannot leak into the Core golden check.
@@ -44,6 +45,18 @@ add_test(NAME golden/parallel/simulated-short COMMAND terra_golden --check paral
 set_tests_properties(golden/parallel/simulated-short PROPERTIES
     LABELS "extended;golden"
     ENVIRONMENT "TERRA_TEST_PARALLEL_WORKER_LIMIT=1"
+    SKIP_RETURN_CODE 77)
+
+add_test(
+    NAME golden/extended/check
+    COMMAND
+        "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/golden.py"
+        check-extended
+        --exe "$<TARGET_FILE:terra_golden>"
+)
+set_tests_properties(golden/extended/check PROPERTIES
+    LABELS "extended;golden"
     SKIP_RETURN_CODE 77)
 
 add_executable(terra_tests

@@ -1,4 +1,7 @@
 """Exercise comparison and update paths using temporary data only."""
+from contextlib import redirect_stdout
+import io
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,6 +10,7 @@ import golden as g
 
 LINE = b"demo.case  " + b"1" * 32 + b"  # fixture\n"
 CHANGED = b"demo.case  " + b"2" * 32 + b"  # fixture\n"
+EXTRA = b"demo.extra  " + b"3" * 32 + b"  # extra\n"
 
 
 class GoldenTests(unittest.TestCase):
@@ -115,6 +119,83 @@ class GoldenTests(unittest.TestCase):
                 patch.object(g.sys, "argv", ["golden.py", "check"]):
             g.main()
         self.assertEqual((folder / "demo.txt").read_bytes(), before)
+
+    def run_extended(self, reference_bytes, stdout, *, returncode=0,
+                     executable=b"0", header=0):
+        reference = self.root / "extended-v0.txt"
+        if reference_bytes is not None:
+            reference.write_bytes(reference_bytes)
+        completed = subprocess.CompletedProcess(
+            ["terra_golden", "--nightly"], returncode, stdout=stdout)
+        output = io.StringIO()
+        with patch.object(g, "version", return_value=header), \
+                patch.object(g, "executable_version", return_value=executable), \
+                patch.object(g.subprocess, "run", return_value=completed) as run, \
+                redirect_stdout(output):
+            code = g.check_extended("terra_golden", reference)
+        return code, output.getvalue(), run
+
+    def test_check_extended_matches(self):
+        code, output, run = self.run_extended(LINE, LINE)
+        self.assertEqual(code, 0)
+        self.assertIn("Extended golden references match", output)
+        self.assertEqual(run.call_args.args[0][1:], ["--nightly"])
+
+    def test_check_extended_differences(self):
+        code, output, _ = self.run_extended(LINE, CHANGED)
+        self.assertEqual(code, 1)
+        self.assertIn("Extended golden reference mismatch", output)
+        self.assertIn("mismatch demo.case", output)
+        self.assertIn("1" * 32, output)
+        self.assertIn("2" * 32, output)
+
+        code, output, _ = self.run_extended(LINE + EXTRA, LINE)
+        self.assertEqual(code, 1)
+        self.assertIn("missing demo.extra", output)
+        self.assertIn("3" * 32, output)
+
+        code, output, _ = self.run_extended(LINE, LINE + EXTRA)
+        self.assertEqual(code, 1)
+        self.assertIn("unexpected demo.extra", output)
+        self.assertIn("3" * 32, output)
+
+        code, output, _ = self.run_extended(LINE, LINE.rstrip())
+        self.assertEqual(code, 1)
+        self.assertIn("Extended output invalid", output)
+
+    def test_check_extended_failures_and_skip(self):
+        code, output, _ = self.run_extended(LINE, b"", returncode=1)
+        self.assertEqual(code, 1)
+        self.assertIn("Extended reference generation failed", output)
+
+        code, output, _ = self.run_extended(LINE, b"", returncode=77)
+        self.assertEqual(code, 77)
+        self.assertIn("insufficient workers", output)
+
+        with self.assertRaisesRegex(ValueError, "Cannot locate extended"):
+            g.check_extended("terra_golden", self.root / "missing.txt")
+
+        with self.assertRaisesRegex(ValueError, "Stale binary"):
+            self.run_extended(LINE, LINE, executable=b"1", header=0)
+
+    def test_extended_reference_discovery(self):
+        with patch.object(g, "ROOT", self.root):
+            with self.assertRaisesRegex(ValueError, "extended golden reference"):
+                g.extended_reference(0)
+            folder = self.root / "tests/data/golden"
+            folder.mkdir(parents=True)
+            path = folder / "extended-v0.txt"
+            path.write_bytes(LINE)
+            self.assertEqual(g.extended_reference(0), path)
+
+    def test_main_check_extended_dispatch(self):
+        with patch.object(g.sys, "argv", [
+                "golden.py", "check-extended", "--exe", "terra_golden"]), \
+                patch.object(g, "version", return_value=0), \
+                patch.object(g, "extended_reference", return_value=self.root), \
+                patch.object(g, "check_extended", return_value=77) as check:
+            self.assertEqual(g.main(), 77)
+        self.assertTrue(check.called)
 
     def test_update(self):
         folder = self.root / "golden/generator-v0"
