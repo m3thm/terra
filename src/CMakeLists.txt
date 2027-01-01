@@ -6,27 +6,27 @@ if(NOT xxhash_sha STREQUAL "17973c0dc49d9854ca26caa191f0e12f7a424b68858d9a78de38
 endif()
 
 set(terra_math_ports
-    src/detmath/sin.cpp src/detmath/cos.cpp src/detmath/tan.cpp
-    src/detmath/asin.cpp src/detmath/acos.cpp src/detmath/atan.cpp src/detmath/atan2.cpp
-    src/detmath/exp.cpp src/detmath/exp2.cpp src/detmath/log.cpp src/detmath/log2.cpp
-    src/detmath/pow.cpp src/detmath/hypot.cpp src/detmath/cbrt.cpp
-    src/detmath/kernel_sin.cpp src/detmath/kernel_cos.cpp src/detmath/kernel_tan.cpp
-    src/detmath/kernel_rem_pio2.cpp src/detmath/kernel_rem_pio2_large.cpp)
+    detmath/sin.cpp detmath/cos.cpp detmath/tan.cpp
+    detmath/asin.cpp detmath/acos.cpp detmath/atan.cpp detmath/atan2.cpp
+    detmath/exp.cpp detmath/exp2.cpp detmath/log.cpp detmath/log2.cpp
+    detmath/pow.cpp detmath/hypot.cpp detmath/cbrt.cpp
+    detmath/kernel_sin.cpp detmath/kernel_cos.cpp detmath/kernel_tan.cpp
+    detmath/kernel_rem_pio2.cpp detmath/kernel_rem_pio2_large.cpp)
 
 add_library(terra_core STATIC
-    src/version.cpp
-    src/fp_env.cpp
-    src/log.cpp
-    src/memory.cpp
-    src/hash.cpp
-    src/parallel.cpp
+    version.cpp
+    fp_env.cpp
+    log.cpp
+    memory.cpp
+    hash.cpp
+    parallel.cpp
     ${terra_math_ports})
 add_library(Terra::core ALIAS terra_core)
 
 terra_settings(terra_core)
 target_include_directories(terra_core
     PUBLIC
-        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+        "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>"
         "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
     PRIVATE "${PROJECT_BINARY_DIR}/generated")
 target_include_directories(terra_core SYSTEM PRIVATE
@@ -43,7 +43,7 @@ else()
     set(terra_rtti_option -frtti)
 endif()
 # Source options are emitted after target and linked-interface options.
-set_property(SOURCE src/parallel.cpp APPEND PROPERTY COMPILE_OPTIONS
+set_property(SOURCE parallel.cpp APPEND PROPERTY COMPILE_OPTIONS
     "${terra_rtti_option}")
 
 # Upstream C conversions are isolated to the imported translation units.

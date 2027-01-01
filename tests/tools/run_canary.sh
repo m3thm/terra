@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+root=${1:-${TERRA_SOURCE_ROOT:-$(cd "$script_dir/../.." && pwd)}}
+for required in include/terra/core/fp_env.h src/fp_env.cpp tests/tools/canary/main.cpp; do
+    [[ -f "$root/$required" ]] || { echo "Missing $required under $root" >&2; exit 1; }
+done
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-src=(src/core/src/fp_env.cpp tests/canary/main.cpp)
+src=("$root/src/fp_env.cpp" "$root/tests/tools/canary/main.cpp")
 check() {
     local expected=$1 rc=0
     shift
     echo "Testing $*"
-    "${CXX:-c++}" -std=c++20 -O2 -Isrc/core/include "${src[@]}" "$@" -o "$tmp/probe"
+    "${CXX:-c++}" -std=c++20 -O2 -I"$root/include" "${src[@]}" "$@" -o "$tmp/probe"
     "$tmp/probe" || rc=$?
     [[ $rc == "$expected" || ($expected == fast && ($rc == 41 || $rc == 42)) ]] ||
         { echo "Unexpected result $rc (expected $expected)"; exit 1; }

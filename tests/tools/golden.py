@@ -14,17 +14,16 @@ def find_root(start):
     for candidate in (directory, *directory.parents):
         if ((candidate / "CMakePresets.json").is_file()
                 and (candidate / "CMakeLists.txt").is_file()
-                and (candidate / "tests").is_dir()):
+                and (candidate / "include/terra/core").is_dir()
+                and (candidate / "tests/CMakeLists.txt").is_file()):
             return candidate
     raise ValueError(f"Cannot locate Terra source root from {start}")
 
 
 def find_header(root):
-    for relative in ("include/terra/core/generator_version.h",
-                     "src/core/include/terra/core/generator_version.h"):
-        path = root / relative
-        if path.is_file():
-            return path
+    path = root / "include/terra/core/generator_version.h"
+    if path.is_file():
+        return path
     raise ValueError(f"Cannot locate generator_version.h under {root}")
 
 
@@ -42,11 +41,9 @@ def version():
 
 
 def reference_folder(v):
-    for relative in (f"tests/data/golden/generator-v{v}",
-                     f"golden/generator-v{v}"):
-        folder = ROOT / relative
-        if folder.is_dir():
-            return folder
+    folder = ROOT / f"tests/data/golden/generator-v{v}"
+    if folder.is_dir():
+        return folder
     raise ValueError(f"Cannot locate golden reference folder for v{v}")
 
 
@@ -157,10 +154,9 @@ def main():
     commands = parser.add_subparsers(dest="cmd", required=True)
     for cmd in ("check", "update"):
         sub = commands.add_parser(cmd)
-        default = ("windows-msvc-release/terra_golden.exe" if os.name == "nt"
-                   else "macos-clang-release/terra_golden" if sys.platform == "darwin"
-                   else "linux-gcc-release/terra_golden")
-        sub.add_argument("--exe", type=Path, default=ROOT / "build" / default)
+        default = (Path("build/dev/tests/terra_golden.exe") if os.name == "nt"
+                   else Path("build/dev/tests/terra_golden"))
+        sub.add_argument("--exe", type=Path, default=ROOT / default)
         if cmd == "update":
             sub.add_argument("--reason", required=True)
     compare_parser = commands.add_parser("compare")

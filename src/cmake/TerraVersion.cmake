@@ -65,6 +65,6 @@ endif()
 
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/generated/terra/core")
 configure_file(
-    "${PROJECT_SOURCE_DIR}/cmake/version.h.in"
+    "${CMAKE_CURRENT_LIST_DIR}/version.h.in"
     "${PROJECT_BINARY_DIR}/generated/terra/core/build_version.h"
     @ONLY ESCAPE_QUOTES)

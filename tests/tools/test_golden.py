@@ -66,6 +66,8 @@ class GoldenTests(unittest.TestCase):
     def test_discovery(self):
         root = self.root / "project"
         (root / "tests/tools").mkdir(parents=True)
+        (root / "include/terra/core").mkdir(parents=True)
+        (root / "tests/CMakeLists.txt").write_text("", encoding="utf8")
         (root / "CMakePresets.json").write_text("{}", encoding="utf8")
         (root / "CMakeLists.txt").write_text("", encoding="utf8")
         script = root / "tests/tools/golden.py"
@@ -75,12 +77,23 @@ class GoldenTests(unittest.TestCase):
         old = root / "src/core/include/terra/core/generator_version.h"
         old.parent.mkdir(parents=True)
         old.write_text("", encoding="utf8")
-        self.assertEqual(g.find_header(root), old)
+        with self.assertRaises(ValueError):
+            g.find_header(root)
 
         new = root / "include/terra/core/generator_version.h"
-        new.parent.mkdir(parents=True)
+        new.parent.mkdir(parents=True, exist_ok=True)
         new.write_text("", encoding="utf8")
         self.assertEqual(g.find_header(root), new)
+
+        old_ref = root / "golden/generator-v0"
+        old_ref.mkdir(parents=True)
+        with patch.object(g, "ROOT", root):
+            with self.assertRaises(ValueError):
+                g.reference_folder(0)
+        new_ref = root / "tests/data/golden/generator-v0"
+        new_ref.mkdir(parents=True)
+        with patch.object(g, "ROOT", root):
+            self.assertEqual(g.reference_folder(0), new_ref)
 
     def test_read_refs_ignores_legacy_config(self):
         folder = self.root / "golden"

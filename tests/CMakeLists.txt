@@ -7,22 +7,22 @@ set(terra_golden_v0 "${terra_golden_root}/generator-v0")
 file(REMOVE_RECURSE "${terra_golden_root}")
 file(MAKE_DIRECTORY "${terra_golden_v0}")
 foreach(fixture IN ITEMS algebra.txt hash.txt math.txt parallel.txt rng.txt)
-    configure_file("${PROJECT_SOURCE_DIR}/golden/generator-v0/${fixture}"
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/data/golden/generator-v0/${fixture}"
         "${terra_golden_v0}/${fixture}" COPYONLY)
 endforeach()
 
 add_library(terra_test_support STATIC
-    tests/support/hash_sweep.cpp
-    tests/support/rng_sweep.cpp
-    tests/support/math_sweep.cpp
-    tests/support/algebra_sweep.cpp
-    tests/support/parallel_sweep.cpp
+    support/hash_sweep.cpp
+    support/rng_sweep.cpp
+    support/math_sweep.cpp
+    support/algebra_sweep.cpp
+    support/parallel_sweep.cpp
 )
 terra_settings(terra_test_support)
-target_include_directories(terra_test_support PUBLIC tests/support)
+target_include_directories(terra_test_support PUBLIC support)
 target_link_libraries(terra_test_support PUBLIC Terra::core)
 
-add_executable(terra_golden tests/golden_main.cpp)
+add_executable(terra_golden support/golden_main.cpp)
 terra_settings(terra_golden)
 target_compile_definitions(terra_golden PRIVATE TERRA_GOLDEN_ROOT="${terra_golden_root}")
 target_link_libraries(terra_golden PRIVATE terra_test_support)
@@ -47,23 +47,24 @@ set_tests_properties(golden/parallel/simulated-short PROPERTIES
     SKIP_RETURN_CODE 77)
 
 add_executable(terra_tests
-    tests/support_test.cpp
-    tests/core/version_test.cpp
-    tests/core/fp_env_test.cpp
-    tests/core/utilities_test.cpp
-    tests/core/bytes_test.cpp
-    tests/core/hash_test.cpp
-    tests/core/rng_test.cpp
-    tests/core/math_test.cpp
-    tests/core/algebra_test.cpp
-    tests/core/parallel_test.cpp
-    tests/core/parallel_quick.cpp
-    tests/core/log_lifetime.cpp
+    support_test.cpp
+    core/version_test.cpp
+    core/fp_env_test.cpp
+    core/utilities_test.cpp
+    core/bytes_test.cpp
+    core/hash_test.cpp
+    core/rng_test.cpp
+    core/math_test.cpp
+    core/algebra_test.cpp
+    core/parallel_test.cpp
+    core/parallel_quick.cpp
+    core/log_lifetime.cpp
 )
 
 terra_settings(terra_tests)
 target_include_directories(terra_tests PRIVATE "${PROJECT_BINARY_DIR}/generated")
-target_compile_definitions(terra_tests PRIVATE TERRA_ULP_FILE="${PROJECT_SOURCE_DIR}/tests/data/math.bin")
+target_compile_definitions(terra_tests PRIVATE
+    TERRA_ULP_FILE="${CMAKE_CURRENT_SOURCE_DIR}/data/math.bin")
 
 target_link_libraries(terra_tests PRIVATE
     terra_test_support
@@ -85,7 +86,7 @@ catch_discover_tests(terra_tests
 )
 
 # A fresh process per case keeps global allocator installation isolated.
-add_executable(terra_memory_probe tests/core/memory_probe.cpp)
+add_executable(terra_memory_probe core/memory_probe.cpp)
 terra_settings(terra_memory_probe)
 target_link_libraries(terra_memory_probe PRIVATE Terra::core)
 foreach(mode IN ITEMS custom overflow oom assertion)
@@ -93,7 +94,7 @@ foreach(mode IN ITEMS custom overflow oom assertion)
     set_tests_properties(core/memory/${mode} PROPERTIES LABELS quick)
 endforeach()
 
-add_executable(terra_allocator_startup tests/core/allocator_startup.cpp)
+add_executable(terra_allocator_startup core/allocator_startup.cpp)
 terra_settings(terra_allocator_startup)
 target_link_libraries(terra_allocator_startup PRIVATE Terra::core)
 foreach(mode IN ITEMS default-first custom-first)

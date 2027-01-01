@@ -28,10 +28,10 @@ endif()
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
-include(cmake/TerraModule.cmake)
+include(src/cmake/TerraModule.cmake)
 set_target_properties(terra_fp PROPERTIES EXPORT_NAME fp)
-include(cmake/TerraVersion.cmake)
-add_subdirectory(src/core)
+include(src/cmake/TerraVersion.cmake)
+add_subdirectory(src)
 
 set(terra_cmake_install_dir "${CMAKE_INSTALL_LIBDIR}/cmake/TerraCore")
 configure_package_config_file(
@@ -59,28 +59,28 @@ install(FILES
     DESTINATION "${terra_cmake_install_dir}")
 
 set(terra_public_headers
-    src/core/include/terra/core/assert.h
-    src/core/include/terra/core/bits.h
-    src/core/include/terra/core/bytes.h
-    src/core/include/terra/core/error.h
-    src/core/include/terra/core/fp_env.h
-    src/core/include/terra/core/generator_version.h
-    src/core/include/terra/core/hash.h
-    src/core/include/terra/core/log.h
-    src/core/include/terra/core/memory.h
-    src/core/include/terra/core/parallel.h
-    src/core/include/terra/core/platform.h
-    src/core/include/terra/core/profile.h
-    src/core/include/terra/core/rng.h
-    src/core/include/terra/core/time.h
-    src/core/include/terra/core/version.h)
+    include/terra/core/assert.h
+    include/terra/core/bits.h
+    include/terra/core/bytes.h
+    include/terra/core/error.h
+    include/terra/core/fp_env.h
+    include/terra/core/generator_version.h
+    include/terra/core/hash.h
+    include/terra/core/log.h
+    include/terra/core/memory.h
+    include/terra/core/parallel.h
+    include/terra/core/platform.h
+    include/terra/core/profile.h
+    include/terra/core/rng.h
+    include/terra/core/time.h
+    include/terra/core/version.h)
 set(terra_math_headers
-    src/core/include/terra/core/math/aabb.h
-    src/core/include/terra/core/math/dd.h
-    src/core/include/terra/core/math/detmath.h
-    src/core/include/terra/core/math/mat.h
-    src/core/include/terra/core/math/quat.h
-    src/core/include/terra/core/math/vec.h)
+    include/terra/core/math/aabb.h
+    include/terra/core/math/dd.h
+    include/terra/core/math/detmath.h
+    include/terra/core/math/mat.h
+    include/terra/core/math/quat.h
+    include/terra/core/math/vec.h)
 install(FILES ${terra_public_headers}
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/terra/core")
 install(FILES ${terra_math_headers}
@@ -96,15 +96,15 @@ install(FILES third_party/musl/COPYRIGHT
 
 if(TERRA_CORE_BUILD_TESTS)
     enable_testing()
-    include(cmake/TerraTesting.cmake)
+    add_subdirectory(tests)
 endif()
 
 if(TERRA_CORE_BUILD_BENCH)
     find_package(benchmark CONFIG REQUIRED)
     add_executable(terra_bench
-        bench/hash_bench.cpp
-        bench/algebra_bench.cpp
-        bench/parallel_bench.cpp)
+        tests/bench/hash_bench.cpp
+        tests/bench/algebra_bench.cpp
+        tests/bench/parallel_bench.cpp)
     terra_settings(terra_bench)
     target_link_libraries(terra_bench PRIVATE Terra::core benchmark::benchmark_main)
 endif()
@@ -114,7 +114,7 @@ if(TERRA_CORE_BUILD_FUZZ)
         message(FATAL_ERROR "Use upstream Clang with libFuzzer")
     endif()
     target_compile_options(terra_core PRIVATE -fsanitize=fuzzer-no-link)
-    add_executable(terra_fuzz_bytes fuzz/bytes.cpp)
+    add_executable(terra_fuzz_bytes tests/fuzz/bytes.cpp)
     terra_settings(terra_fuzz_bytes)
     target_link_libraries(terra_fuzz_bytes PRIVATE Terra::core)
     target_compile_options(terra_fuzz_bytes PRIVATE -fsanitize=fuzzer)
