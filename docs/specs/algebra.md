@@ -3,7 +3,8 @@
 Internal C++20 API in `terra::math`. Include `terra/core/math/vec.h`, `mat.h`, `quat.h` or
 `aabb.h` under the same directory. Use Terra target flags and enter the F1 FP environment
 at the computing boundary. Intermediate expressions stay in the component type except
-where an F6 scalar helper specifies otherwise.
+where an F6 scalar helper specifies otherwise. The standalone package exposes `Terra::core`
+and `Terra::fp`; link `Terra::fp` privately to every arithmetic target.
 
 ## Storage and domain
 

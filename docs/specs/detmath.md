@@ -17,7 +17,7 @@ GCC 14.2 on x86-64 Linux, 2,048 cases per row function, mpmath 1.3.0 at 200 bits
 | cbrt, hypot | 1 |
 | sqrt | 0 |
 
-Sincos delegates to sin and cos. Run tools/mathgen/ulp_check.py to regenerate tests/data/math.bin. The little-endian count precedes triples of binary64 inputs x, y and expected result in script order. Special values and helpers use explicit tests. The 256-point libm sanity grid requires at most 2 ULP. The broader diagnostic reached 3 ULP for cbrt against glibc while Terra stayed within 1 of mpmath. Regular and nightly sweeps use 1 million and 10 million inputs per case.
+Sincos delegates to sin and cos. Run python tests/tools/mathgen/ulp_check.py --output tests/data/math.bin to regenerate the corpus (requires mpmath). The little-endian count precedes triples of binary64 inputs x, y and expected result in script order. Special values and helpers use explicit tests. The 256-point libm sanity grid requires at most 2 ULP. The broader diagnostic reached 3 ULP for cbrt against glibc while Terra stayed within 1 of mpmath. Regular and nightly sweeps use 1 million and 10 million inputs per case.
 
 ## Scalar speed
 

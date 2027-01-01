@@ -60,7 +60,7 @@ struct Gate {
     }
 };
 
-TEST_CASE("core/parallel/priority", "[unit][parallel]") {
+TEST_CASE("core/parallel/priority", "[unit][extended][parallel]") {
     Gate gate;
     std::vector<int> order;
     struct Item {
@@ -88,7 +88,7 @@ TEST_CASE("core/parallel/priority", "[unit][parallel]") {
     REQUIRE((order == std::vector<int>{1, 3, 4, 0, 2}));
 }
 
-TEST_CASE("core/parallel/nested", "[unit][parallel]") {
+TEST_CASE("core/parallel/nested", "[unit][extended][parallel]") {
     struct State {
         Executor* executor{};
         int result{};
@@ -116,7 +116,7 @@ TEST_CASE("core/parallel/nested", "[unit][parallel]") {
     REQUIRE(state.result == 72);
 }
 
-TEST_CASE("core/parallel/cancel", "[unit][parallel]") {
+TEST_CASE("core/parallel/cancel", "[unit][extended][parallel]") {
     InlineExecutor inline_ex;
     CancelToken stop;
     int visited = 0;
@@ -155,7 +155,7 @@ TEST_CASE("core/parallel/cancel", "[unit][parallel]") {
     REQUIRE(started.load() == 2);
 }
 
-TEST_CASE("core/parallel/groups", "[unit][parallel]") {
+TEST_CASE("core/parallel/groups", "[unit][extended][parallel]") {
     Gate gate;
     ThreadPool pool(1);
     REQUIRE(pool.worker_count() == 1);
@@ -182,7 +182,7 @@ TEST_CASE("core/parallel/groups", "[unit][parallel]") {
     REQUIRE(completed.load() == 20000);
 }
 
-TEST_CASE("core/parallel/shutdown", "[unit][parallel]") {
+TEST_CASE("core/parallel/shutdown", "[unit][extended][parallel]") {
     std::atomic<int> completed{0};
     {
         ThreadPool pool(4);
@@ -192,7 +192,7 @@ TEST_CASE("core/parallel/shutdown", "[unit][parallel]") {
     REQUIRE(completed.load() == 10000);
 }
 
-TEST_CASE("core/parallel/environment", "[unit][parallel]") {
+TEST_CASE("core/parallel/environment", "[unit][extended][parallel]") {
     const FpEnvGuard cleanup;
 #if defined(TERRA_ARCH_X64)
     constexpr U altered = 0x1f80U | 0x8000U | 0x2000U;
@@ -267,7 +267,7 @@ double reference(const std::array<double, 53>& data, std::size_t grain) {
     return partial[0];
 }
 
-TEST_CASE("core/parallel/determinism", "[unit][parallel]") {
+TEST_CASE("core/parallel/determinism", "[unit][extended][parallel]") {
     const FpEnvGuard guard;
     for (int workers : kWorkers) {
         CAPTURE(workers);

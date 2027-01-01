@@ -15,7 +15,7 @@ Apply these conventions through `clang-format`, `clang-tidy` and review.
 | Macros | `TERRA_UPPER_SNAKE` | `TERRA_ASSERT` |
 | Files | `snake_case` | `fp_env.h` |
 
-Formatting is set by `.clang-format`: 4-space indent, 100-column limit, attached braces. No exceptions to the format are accepted in review. A CI job fails if `clang-format` would change any file.
+Formatting is set by `.clang-format`: 4-space indent, 100-column limit, attached braces. No exceptions to the format are accepted in review. Run `bash tests/tools/format.sh` locally before review.
 
 ## 6.2 Units and angles
 
@@ -40,6 +40,7 @@ Formatting is set by `.clang-format`: 4-space indent, 100-column limit, attached
 
 - **`Result<T>`** is the standard return type for anything that can fail. Errors carry a stable `ErrorCode` and a message. No exceptions cross any boundary.
 - **`TERRA_ASSERT(cond, msg)`** checks internal invariants, active in Debug and compiled out in Release. **`TERRA_CHECK(cond, code)`** checks preconditions on public API input and is always active.
+- Constructing either `Result` failure specialization with `Error{ErrorCode::Ok, ...}` is a programmer contract violation and aborts in Debug and Release. Validate external status codes in adapters before constructing an `Error`.
 - **Logging** goes through a callback that the host installs. The default sink is silent. Log calls are `TERRA_LOG_<LEVEL>(category, fmt, ...)` with printf-style formatting.
 - The library never writes to stdout or stderr itself. Tools and tests do.
 
@@ -49,14 +50,5 @@ The generator version identifies the exact behavior of everything that determine
 
 - `kGeneratorVersion` is a constant in `generator_version.h`.
 - After the first public generator release, any change that alters generated output must bump the generator version and add an entry to `docs/generator-changelog.md`. Before release, intentional changes under v0 require a reviewed golden diff and a changelog entry.
-- Golden hashes live in `golden/generator-v<N>/`. Old versions remain testable for as long as supported.
+- Golden hashes live in `tests/data/golden/generator-v<N>/`. Old versions remain testable for as long as supported.
 - Before release, v0 changes still need an explained diff and changelog entry under ADR 0011. The first public generator release starts at 1.
-
-## 6.7 C API conventions
-
-- All exported names begin with `terra_`. Types begin with `terra_`. Constants begin with `TERRA_`.
-- Fallible functions return terra_status (int32_t) and use out-parameters. The four direct queries and void log setter follow the explicit F10 signatures.
-- Objects are opaque handles (`typedef struct terra_world terra_world;`) created and destroyed by paired functions.
-- Any struct passed in begins with a `uint32_t struct_size` field so structs can grow without breaking the ABI.
-- No C++ types, no exceptions, no ownership transfer without an explicit free function.
-- Each function documents whether it is thread-safe.

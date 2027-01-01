@@ -1,92 +1,85 @@
-# Build Terra · M0
+# Building Terra Core
 
-## 1. Prepare your tools
+## Prerequisites
 
-Use a path without unusual shell characters. Install Git, CMake 3.25 or newer, Ninja and a C++20 compiler. Internet access is needed for the first dependency install.
+Use a path without unusual shell characters. Install Git, CMake 3.25 or newer, Ninja and
+a C++20 compiler.
 
-**Windows x64** — Install Visual Studio 2022 or 2026 with Desktop development with C++, MSVC v143 or v145, a Windows SDK and C++ CMake tools for Windows. Install Git for Windows. Open Developer PowerShell for your installation targeting x64. Check `cl`, `git --version`, `cmake --version` and `ninja --version`. If needed use the x64 Native Tools prompt and launch PowerShell there.
+- **Windows x64:** Visual Studio 2022 or 2026 with Desktop development with C++, MSVC and
+  a Windows SDK, plus Git for Windows. Use an x64 Developer shell or environment.
+- **Ubuntu 24.04:** `sudo apt update && sudo apt install -y git build-essential cmake ninja-build`
+- **macOS arm64:** install Xcode 15+ command line tools, then `brew install cmake ninja`.
 
-**Ubuntu 24.04** — Run the following in a terminal.
-
-```sh
-sudo apt update
-sudo apt install -y git build-essential cmake ninja-build curl zip unzip tar pkg-config
-```
-
-**macOS arm64** — Install Xcode 15+ and its command line tools, then use Homebrew.
+## Get the project
 
 ```sh
-xcode-select --install
-brew install cmake ninja
+git clone https://github.com/m3thm/terra-core.git
+cd terra-core
 ```
 
-## 2. Get the project
+During extraction before cutover, use the local `migration/standalone-core` branch.
 
-From a parent directory, clone once. Skip this command if you already have the clone.
+## Build and install the library
+
+No third-party download is needed for the ordinary archive build. `VCPKG_ROOT` is not read.
 
 ```sh
-git clone https://github.com/m3thm/terra.git
+cmake --preset release
+cmake --build --preset release --parallel
+cmake --install build/release --prefix /path/to/prefix
 ```
 
-## 3. Install vcpkg alongside terra
+`TERRA_CORE_BUILD_TESTS`, `TERRA_CORE_BUILD_BENCH`, `TERRA_CORE_BUILD_FUZZ` and
+`TERRA_CORE_ENABLE_PROFILING` default to `OFF`. `TERRA_CORE_WARNINGS_AS_ERRORS` defaults
+to `OFF`; `TERRA_CORE_SANITIZE` accepts `none`, `address`, `undefined`,
+`address+undefined` and `thread`. Linux Clang sanitizer presets are
+`linux-clang-asan-ubsan` and `linux-clang-tsan`.
 
-From the **parent** of terra, run the following once. Use a separate directory if that name already exists.
+## Tests and local verification
+
+Tests require Catch2 3. Provision it with an external prefix or the opt-in vcpkg manifest
+feature (`tests` uses the existing baseline; benchmark overlay lives at `tests/bench/ports`).
 
 ```sh
-git clone https://github.com/microsoft/vcpkg.git terra-vcpkg
-git -C terra-vcpkg checkout --detach ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0
+cmake --preset dev -DCMAKE_PREFIX_PATH=/path/to/catch2-prefix
+cmake --build --preset dev --parallel
+ctest --test-dir build/dev --output-on-failure
+ctest --test-dir build/dev -L quick --no-tests=error --output-on-failure
+ctest --test-dir build/dev -L extended --no-tests=error --output-on-failure
+python tests/tools/check_layout.py --source . --work /external/layout-work
+python tests/tools/check_determinism.py --source .
+python tests/tools/test_golden.py
 ```
 
-Windows Developer PowerShell
+Release acceptance commands, relocated package checks and consumer adoption are in
+[release](release.md). Presets are `dev`, `release`, `linux-clang-asan-ubsan` and
+`linux-clang-tsan`; `cmake --list-presets` shows them.
 
-```powershell
-.\terra-vcpkg\bootstrap-vcpkg.bat -disableMetrics
-cd terra
-$env:VCPKG_ROOT = (Resolve-Path ..\terra-vcpkg).Path
-$p = "windows-msvc-debug"
-```
+## Git-free source archives
 
-Linux or macOS
+For a release archive without `.git`, pass the immutable full 40-character source SHA:
 
 ```sh
-./terra-vcpkg/bootstrap-vcpkg.sh -disableMetrics
-cd terra
-export VCPKG_ROOT="$(cd ../terra-vcpkg && pwd)"
-p=linux-gcc-debug
-# On macOS use the following instead
-# p=macos-clang-debug
+cmake -S . -B build/archive -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DTERRA_CORE_SOURCE_REVISION=<full-source-sha>
+cmake --build build/archive --parallel
 ```
 
-In new terminals, return to the repository root and repeat the VCPKG_ROOT and preset assignments. The pinned baseline in vcpkg.json selects Catch2 3.8.1. No manual Catch2 installation is required.
+Missing, malformed or conflicting identity fails configure. A Git checkout derives the
+revision from `git rev-parse HEAD`; a supplied value must match it.
 
-## 4. Run from the repository root
+## Tools
 
-These commands work in both PowerShell and Bash. Check each command succeeds before continuing.
-
-```sh
-cmake --preset "$p" -DTERRA_WARNINGS_AS_ERRORS=ON
-cmake --build --preset "$p"
-ctest --preset "$p"
-```
-
-The M0 default build registers 66 tests. Use Python 3.12 for tools. Change the suffix from debug to release and repeat all three commands. For example, use `$p = "windows-msvc-release"` or `p=linux-gcc-release`. On macOS use `p=macos-clang-release`.
-
-Run `cmake --list-presets` to see other configurations. Each preset has its own build directory. Reconfigure after commits to update the Git description. Before the first commit, the revision is recorded as unknown.
-
-## 5. Verify the SDK
-
-Run `python tools/check_abi.py --package "build/$p"` for each normal preset.
-Run `cmake --install "build/$p" --prefix "build/sdk/$p"` to retain an installation.
-Set CMAKE_PREFIX_PATH to its absolute path in a separate Ninja build.
-Use find_package(Terra CONFIG REQUIRED) and link Terra::terra or Terra::terra_static.
-Use a C++ linker for static clients. On Windows keep terra.dll next to the executable.
-Match host and library architecture and configuration. For static-only builds set
-TERRA_BUILD_SHARED=OFF in a separate directory and pass --static-only to the validator.
+- Format with `bash tests/tools/format.sh` (requires `clang-format`).
+- Determinism scan: `python tests/tools/check_determinism.py --source .` and `--test`.
+- Native canary: `bash tests/tools/run_canary.sh` or `powershell -File tests/tools/run_canary.ps1`.
+- Byte fuzzer: `bash tests/tools/run_fuzz.sh` (requires upstream Clang with libFuzzer).
+- Math ports: `python tests/tools/mathgen/import_math.py --archive <musl.tar.gz> --staging <dir>`;
+  outputs are compared before optional `--apply`. ULP corpus: `python tests/tools/mathgen/ulp_check.py --output <path>`.
 
 ## Troubleshooting
 
-- Missing toolchain file — check VCPKG_ROOT points to the directory containing scripts/buildsystems/vcpkg.cmake. Retry with `cmake --fresh --preset "$p"`.
-- Missing baseline — verify `git -C "$VCPKG_ROOT" rev-parse HEAD` matches the baseline. Use the specified Git checkout with its .git directory intact.
-- Compiler missing on Windows — reopen an x64 developer shell. Use a fresh configure after changing compiler.
-- A tests-off build still requires nlohmann-json through the manifest.
-- For local formatting, install clang-format 18.1.8 and run `bash tools/format.sh` from the root.
+- Missing Catch2 — configure tests with `-DCMAKE_PREFIX_PATH=<catch2-prefix>`; vcpkg is optional.
+- Missing compiler on Windows — reopen an x64 developer shell and use a fresh build directory.
+- Stale generated revision — delete only the affected build directory and reconfigure.
+- Do not pass `VCPKG_ROOT` for the ordinary archive build.

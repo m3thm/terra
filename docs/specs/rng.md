@@ -8,7 +8,7 @@ Xoshiro256ss uses four sequential SplitMix64 words. Both generators return the h
 
 Box–Muller uses 1 minus the first draw and 2π times the second. The public normal_pair(rng) consumes two uniforms and uses terra::math::sqrt, log, cos and sin. The math.normal golden checks both results in order.
 
-Four F5 entries in golden/generator-v0/rng.txt cover the streams and helpers. Exact reference vectors, reduced-width counting and forced retries supplement the sweep. Initial performance targets are 2 ns per rand_u64 and per next_u64 on the reference machine.
+Four F5 entries in tests/data/golden/generator-v0/rng.txt cover the streams and helpers. Exact reference vectors, reduced-width counting and forced retries supplement the sweep. Initial performance targets are 2 ns per rand_u64 and per next_u64 on the reference machine.
 
 ## M0 timing
 
